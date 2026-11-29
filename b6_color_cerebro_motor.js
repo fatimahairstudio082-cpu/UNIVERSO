@@ -124,8 +124,16 @@
 
   /* ── ficha (alertas, diagnóstico): solo el texto, sobre el perfil del maniquí.
      Sin señales (triángulo / círculo con «!»): Fátima, 9-10-2026, parecían de tráfico. ── */
-  function escFicha(K, tipo, col) {
-    return { v: 'lateral', tr: [] };
+  function escFicha(K, tipo, col, c) {
+    /* 30-11-2026 (Fátima: «cabezas sin cabello»): el maniquí con su cabello natural, nunca la cabeza vacía; en las clases de
+       prueba de mechón, el mechón pequeño de la nuca resaltado (sus palabras: «Toma un mechón pequeño de la nuca»). */
+    var v = 'nuca', tr = [], d, q;
+    for (d = -1.4; d <= 1.4; d += 0.06) if (K.seVe(v, K.NUCA + d, 1.0)) { q = A.mecha(K, v, K.NUCA + d, 0.35, 0, 1); if (q) tr.push(K.linea(q, [0, 0.05], '#3A2418', 4.2)); }
+    if (c && /prueba de mech[oó]n/i.test(c.n || '')) {
+      [-0.05, 0, 0.05].forEach(function (e) { var m = A.mecha(K, v, K.NUCA + e, 1.7, 0, 1); if (m) tr.push(K.linea(m, [0.08, 0.3], '#1F1B18', 7)); });
+      [-0.05, 0, 0.05].forEach(function (e) { var m = A.mecha(K, v, K.NUCA + e, 1.7, 0, 1); if (m) tr.push(K.linea(m, [0.1, 0.32], '#E9C979', 4.5)); });
+    }
+    return { v: v, tr: tr };
   }
 
   /* una escena por bloque de la clase */
@@ -135,18 +143,18 @@
       t = 'Paso ' + k;
       if (c.t === 'mezcla') a = escLiga(K, txt, k);
       else if (c.t === 'correccion' || c.t === 'matizacion' || /neutraliz/i.test(txt)) a = escRueda(K, txt, k);
-      else if (MODO[c.t]) {
+      else if (MODO[c.t] && !/prueba de mech[oó]n/i.test(c.n || '')) {
         var m = /\b(?:nivel|base|tono)\s*(\d{1,2})\b/i.exec(txt), modo = /ra[ií]z|ra[ií]ces/i.test(txt) && c.t === 'tinte' ? 'raiz' : MODO[c.t];
         a = A.escAplicar(K, {}, modo, m ? A.NIVEL[Math.min(10, +m[1])] : (c.t === 'queratina' || c.t === 'hidratacion' ? '#D9C7A8' : c.t === 'tinte' ? A.NIVEL[6] : '#E9C979'), k);
         a.tr = a.tr.filter(function (s) { return s.k !== 'e'; });
         /* Fátima, 18-10-2026 (opción C): si el paso nombra la altura de tono, la carta de tonos al lado del maniquí, sin taparlo */
         if (m && A.carta) a.tr = a.tr.concat(A.carta(K, Math.max(1, Math.min(10, +m[1])), 0.1).filter(function (s) { return s.k !== 'e'; }));
-      } else a = escFicha(K, 'importante', '#5B5650');
+      } else a = escFicha(K, 'importante', '#5B5650', c);
     } else {
       t = tipo === 'alerta' ? 'Por qué no' : tipo === 'importante' ? 'Importante' : 'Consejo profesional';
       col = tipo === 'alerta' ? ROJO : tipo === 'importante' ? AMBAR : VERDE;
       voz = (tipo === 'alerta' ? 'Atención. ' : tipo === 'importante' ? 'Importante. ' : 'Consejo profesional. ') + txt;
-      a = c.t === 'correccion' || c.t === 'matizacion' ? escRueda(K, txt, i) : escFicha(K, tipo, col);
+      a = c.t === 'correccion' || c.t === 'matizacion' ? escRueda(K, txt, i) : escFicha(K, tipo, col, c);
     }
     /* rótulos: título arriba, luego el texto del paso y al final las etiquetas del dibujo */
     var dib = a.tr.filter(function (s) { return s.k !== 'e'; }), etq = a.tr.filter(function (s) { return s.k === 'e'; });
