@@ -206,5 +206,5 @@
     ED.documento._dash = 1;
   }
 
-  window.EU_DASHBOARD = { CSS: CSS, LEAD: LEAD, ORO: ORO, AZUL: AZUL, dashLibro: dashLibro };
+  window.EU_DASHBOARD = { CSS: CSS, LEAD: LEAD, ORO: ORO, AZUL: AZUL, dashLibro: dashLibro, FOTO: FOTO };
 })();

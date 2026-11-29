@@ -98,6 +98,10 @@
     if (pg.tipo !== 'portada') return h;
     var A = (C.cfg && C.cfg.acab) || {}, est = A.portada || 'auto'; if (est === 'no') return h;
     var m = HUECO.exec(h); if (!m) return h;
+    /* Peluquería, portada automática (30-11-2026, Fátima): la portada del curso —la misma del libro web y del
+       curso premium— en lugar de la plantilla de cuadros grises; entera, sin recortar. Las demás materias no cambian. */
+    var FP = C.mat === 'pelu' && est === 'auto' && window.EU_DASHBOARD && EU_DASHBOARD.FOTO && EU_DASHBOARD.FOTO.portada_curso;
+    if (FP) return h.replace(HUECO, '<img src="' + FP + '" alt="' + esc(C.titulo || 'Portada') + '" style="width:100%;height:' + m[1] + 'mm;object-fit:contain;display:block;background:#0E0D0C;border-radius:' + Math.min(C.T.r, 10) + 'px"/>');
     if (est === 'auto' || est === 'plantilla') { var pl = plantillaPortada(C, +m[1], ctx); if (pl) return h.replace(HUECO, pl); if (est === 'plantilla') est = 'auto'; }
     if (est === 'auto') est = ESTILOS[H.hash(C.titulo + C.mat) % ESTILOS.length];
     return h.replace(HUECO, composicion(C, est, +m[1]));
