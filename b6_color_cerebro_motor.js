@@ -127,8 +127,17 @@
   function escFicha(K, tipo, col, c) {
     /* 30-11-2026 (Fátima: «cabezas sin cabello»): el maniquí con su cabello natural, nunca la cabeza vacía; en las clases de
        prueba de mechón, el mechón pequeño de la nuca resaltado (sus palabras: «Toma un mechón pequeño de la nuca»). */
-    var v = 'nuca', tr = [], d, q;
-    for (d = -1.4; d <= 1.4; d += 0.06) if (K.seVe(v, K.NUCA + d, 1.0)) { q = A.mecha(K, v, K.NUCA + d, 0.35, 0, 1); if (q) tr.push(K.linea(q, [0, 0.05], '#3A2418', 4.2)); }
+    /* ligero (el peso del libro y del curso): la silueta del cabello en un solo relleno y unas pocas mechas de textura encima */
+    var v = 'nuca', tr = [], d, q, ms = [];
+    for (d = -1.4; d <= 1.4; d += 0.06) if (K.seVe(v, K.NUCA + d, 1.0)) { q = A.mecha(K, v, K.NUCA + d, 0.35, 0, 1); if (q) ms.push(q); }
+    if (ms.length > 1) {
+      var L0 = ms[0], R0 = ms[ms.length - 1], p = L0.slice(), i;
+      ms.forEach(function (m) { p.push(m[m.length - 2], m[m.length - 1]); });
+      for (i = R0.length - 2; i >= 0; i -= 2) p.push(R0[i], R0[i + 1]);
+      for (i = ms.length - 1; i >= 0; i--) p.push(ms[i][0], ms[i][1]);
+      tr.push(A.zona(p.map(Math.round), 0, '#3A2418', 1, '#2A1A10'));
+      ms.forEach(function (m, j) { if (j % 4 === 2) tr.push(K.linea(m, [0, 0.05], '#5A3A26', 2)); });
+    }
     if (c && /prueba de mech[oó]n/i.test(c.n || '')) {
       [-0.05, 0, 0.05].forEach(function (e) { var m = A.mecha(K, v, K.NUCA + e, 1.7, 0, 1); if (m) tr.push(K.linea(m, [0.08, 0.3], '#1F1B18', 7)); });
       [-0.05, 0, 0.05].forEach(function (e) { var m = A.mecha(K, v, K.NUCA + e, 1.7, 0, 1); if (m) tr.push(K.linea(m, [0.1, 0.32], '#E9C979', 4.5)); });
