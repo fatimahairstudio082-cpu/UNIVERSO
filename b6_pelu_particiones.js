@@ -485,7 +485,121 @@
     return o;
   }
   function puntoQ(q, u) { var n = q.length / 2 - 1, f = Math.max(0, Math.min(n, u * n)), i = Math.min(n - 1, Math.floor(f)), w = f - i; return [q[i * 2] + (q[i * 2 + 2] - q[i * 2]) * w, q[i * 2 + 1] + (q[i * 2 + 3] - q[i * 2 + 1]) * w]; }
+  /* 30-11-2026 (Fátima: «el secado, el cepillo pasando en el cabello, en el maniquí con cabello, una plancha chiquitica que pase
+     mechón a mechón, el recogido; primero el secado y luego el planchado; el resultado con capas bien definidas o liso bien
+     planchado»): maniquí con cabello en capas finas horizontales de la nuca hacia arriba; lo de arriba recogido con una pinza
+     en la coronilla, que se suelta capa a capa; en cada mechón pasa su herramienta (trazo «o» de EU_DIAGRAMA.pinta) y detrás
+     de ella el cabello cambia (mojado → seco, ondulado → liso). Etapas = las del paso de la clase, en su orden. */
+  var HERR = {
+    cepillo: { w: 1, pelo: 'semi', o: [{ h: 'cepillo' }], r: 'Se estira con el cepillo, sin pegarlo al cráneo' },
+    secado: { w: 1.4, pelo: 'seco', o: [{ h: 'cepillo', aire: 'cal' }], r: 'Cepillo redondo y secador, de raíz a punta' },
+    presecado: { w: 1, pelo: 'ondSeco', o: [{ h: 'secador', aire: 'cal' }], r: 'Secador con la mano, sin cepillo' },
+    frio: { w: 1, pelo: 'ondSeco', o: [{ h: 'secador', aire: 'frio' }], r: 'Secador con aire frío' },
+    plancha: { w: 2.2, pelo: 'liso', o: [{ h: 'plancha', n: 3, e: 0.9 }], r: 'Plancha a 0°, lenta, varias pasadas por mechón' },
+    pincel: { w: 1, capa: 'prod', o: [{ h: 'pincel' }], r: 'Producto mechón a mechón' },
+    spray: { w: 0.8, capa: 'spray', o: [{ h: 'spray' }], r: 'Protector mechón a mechón' },
+    peine: { w: 1, pelo: 'liso', o: [{ h: 'peine' }], r: 'Se peina y se prensa a 0°, sin calor' }
+  };
+  var PELO = { moj: [10, '#21140D'], ond: [9, '#3A2418'], semi: [3.5, '#2E1D13'], seco: [0, '#4A2E1E'], ondSeco: [6, '#4A2E1E'], liso: [0, '#3F2719'] };
+  function trozo(q, a, b) { var n = q.length / 2, i0 = Math.max(0, Math.floor(a * (n - 1))), i1 = Math.min(n - 1, Math.ceil(b * (n - 1))); return i1 - i0 >= 1 ? q.slice(i0 * 2, i1 * 2 + 2) : null; }
+  function escHerr(K, t, o) {
+    if (!K.mechon || !o.et || !o.et.length) return null;
+    var v = o.v || 'nuca', C0 = v === 'nuca' ? K.NUCA : K.DER, tr = [], herr = [], filas = [1.8, 1.5, 1.2, 0.9], nf = filas.length, NM = 3, a0 = o.a || 0.06;
+    var phs = []; for (var d = -1.05; d <= 1.06; d += 0.075) if (K.seVe(v, C0 + d, 1.2)) phs.push(C0 + d);
+    if (phs.length < NM) return null;
+    var W = 0; o.et.forEach(function (k) { W += HERR[k].w; });
+    var T0 = 0.05, T1 = 0.07, TW = 0.86, fRow = (TW - T1) / nf, rel = [], CREAM = o.col && o.col !== '#D9C7A8' ? o.col : 'rgba(239,230,214,.62)';
+    var thB = [0.55, 0.7, 0.85].filter(function (q) { return K.seVe(v, C0, q); })[0] || 0.9, bun = K.pr(v, K.P(C0, thB, 1.08));
+    for (var f = 0; f < nf; f++) rel.push(T1 + f * fRow);
+    var ini = o.ini || 'ond', seed = function (ph, th) { return ph * 7 + th * 3; };
+    function pelo(q, est, ph, th) { var P0 = PELO[est]; return P0[0] ? ondas(q, P0[0], seed(ph, th)) : q; }
+    var finales = [], masa = [];
+    filas.forEach(function (th, f) {
+      var ta = rel[f], grupos = [];
+      phs.forEach(function (ph, j) { var g = Math.min(NM - 1, Math.floor(j * NM / phs.length)); (grupos[g] = grupos[g] || []).push(ph); });
+      /* recogido: las capas de arriba van a la coronilla con la pinza hasta que les toca */
+      if (f > 0) phs.forEach(function (ph) {
+        tr = tr.concat(K.lineas(K.tramos(v, function (u) { return [ph + (C0 - ph) * u * 0.85, th + (thB - th) * u]; }, 14), [T0, T0 + 0.02], PELO[ini][1], 2.6, { x: ta }));
+      });
+      /* masa de cabello de la capa (debajo de las hebras), para que el cráneo no se vea entre ellas */
+      var qa = mecha(K, v, phs[0], th, 0, 1), qb = mecha(K, v, phs[phs.length - 1], th, 0, 1);
+      if (qa && qb) { var mz = qa.slice(); for (var r = qb.length - 2; r >= 0; r -= 2) mz.push(qb[r], qb[r + 1]); masa.push({ k: 'z', p: mz, t: f > 0 ? [ta, ta + 0.01] : [0, 0.02], c: '#2E1D13', a: 0.6 }); if (f > 0) masa.push({ k: 'z', p: mz, t: [0, 0.02], c: '#2E1D13', a: 0.6, x: T0 + 0.01 }); }
+      var dm = (fRow - 0.012) / NM;
+      grupos.forEach(function (gr, g) {
+        var m0 = ta + 0.012 + g * dm, mid = gr[Math.floor(gr.length / 2)], qMid = mecha(K, v, mid, th, 0, 1), cur = [];
+        gr.forEach(function (ph) {
+          var q = mecha(K, v, ph, th, 0, 1); if (!q) return;
+          var pi = pelo(q, ini, ph, th);
+          if (f > 0) tr.push(K.linea(pi, [0, 0.02], PELO[ini][1], 4, { x: T0 + 0.01 }));   /* antes de recogerlo, suelto */
+          var L0 = K.linea(pi, f > 0 ? [ta, ta + 0.01] : [0, 0.02], PELO[ini][1], 4); tr.push(L0); cur.push({ q: q, ph: ph, L: L0, ultima: L0, est: ini, pi: pi });
+        });
+        var s0 = m0;
+        o.et.forEach(function (k, ie) {
+          var E = HERR[k], s1 = s0 + dm * E.w / W, nP = 1;
+          E.o.forEach(function (ob) {
+            var ruta = k === 'pincel' ? trozo(qMid || [], a0, 1) : qMid; if (!ruta) return; nP = ob.n || 1;
+            herr.push(Object.assign({ k: 'o', p: ruta, t: [s0, s1], x: s1, c: CREAM }, ob));
+          });
+          var dib = [s0, s0 + (s1 - s0) / nP];
+          cur.forEach(function (c) {
+            if (E.pelo) { var np = pelo(c.q, E.pelo, c.ph, th), Ln = K.linea(np, dib, PELO[E.pelo][1], 4); c.ultima.x = s1; tr.push(Ln); c.ultima = Ln; c.est = E.pelo; c.pi = np; if (c.capa) c.capa.x = s1; }
+            else if (E.capa === 'prod') { var pz = trozo(c.pi, a0, 1); if (pz) { var Lp = K.linea(pz, [s0, s1], CREAM, 2.6); tr.push(Lp); c.capa = Lp; } }
+            else if (E.capa === 'spray') { var ps = trozo(c.pi, 0.05, 1); if (ps) tr.push(K.linea(ps, [s0, s1], 'rgba(120,180,235,.45)', 2, { x: s1 + 0.04 })); }
+          });
+          if (ie === 0 && g === 0) tr.push(K.rotulo('Capa ' + (f + 1) + ' · ' + o.et.map(function (z) { return HERR[z].r; }).join(' → '), C_CAPA[f % 3], ta, f < nf - 1 ? { x: ta + fRow } : { x: 0.86 }));
+          s0 = s1;
+        });
+        cur.forEach(function (c) { finales.push({ c: c, f: f }); });
+      });
+    });
+    /* la pinza en la coronilla sujeta lo recogido hasta que se suelta la última capa */
+    var zb = []; for (var i = 0; i < 12; i++) { var an = i * Math.PI / 6; zb.push(bun[0] + Math.cos(an) * 22, bun[1] + Math.sin(an) * 15); }
+    tr.push({ k: 'z', p: zb, t: [T0, T0 + 0.02], c: PELO[ini][1], a: 0.92, x: rel[nf - 1] });
+    herr.push({ k: 'o', h: 'pinza', p: [bun[0] - 12, bun[1] - 4, bun[0] + 12, bun[1] - 4], t: [T0 + 0.01, T0 + 0.02], x: rel[nf - 1], e: 0.9 });
+    /* el resultado: liso en una sola caída con brillo, o capas bien definidas con brillo */
+    var fin = o.fin, TR = 0.88;
+    if (fin) finales.forEach(function (z, k) {
+      var q = z.c.pi;
+      if (fin === 'capas') { var tono = ['#4A2E1E', '#5A3824', '#3F2718', '#553321'][z.f % 4]; tr.push(K.linea(q, [TR, TR + 0.04], tono, 4)); }
+      var br = trozo(q, 0.22 + (k % 3) * 0.02, 0.44 + (k % 3) * 0.02); if (br) tr.push(K.linea(br, [TR + 0.03, TR + 0.1], 'rgba(255,244,226,.75)', 1.5));
+    });
+    if (fin === 'capas') filas.forEach(function (th, f) {
+      tr = tr.concat(K.lineas(K.tramos(v, function (u) { return [phs[0] + (phs[phs.length - 1] - phs[0]) * u, th - 0.02]; }, 30), [TR + 0.02, TR + 0.08], 'rgba(176,141,87,.75)', 1.4));
+    });
+    tr = masa.concat(tr, herr);
+    tr.push(K.rotulo(o.tit || o.et.map(function (z) { return HERR[z].r; }).join(' → '), '#1F1B18', 0), K.rotulo(o.antes || 'De la nuca hacia arriba · lo de arriba, recogido con la pinza', '#8E847A', T0, { x: T1 + 0.05 }));
+    if (fin) tr.push(K.rotulo(o.despues || (fin === 'capas' ? 'Así queda: capas bien definidas, con brillo' : fin === 'liso' ? 'Así queda: liso, en una sola caída, con brillo' : 'Así queda: suave y con brillo'), '#18906A', TR));
+    var nMech = nf * NM; return { v: v, tr: tr, dur: Math.round(nMech * W * 750 / (TW - T1)) };
+  }
+  var HERR_ID = /^(cab_secado|cab_planchado|quera_alisado|quera_botox|cab_derriz|hidra_profunda|hidra_nutricion)$/;
+  function herrDe(id, p, f) {
+    if (!HERR_ID.test(id)) return null;
+    var tx = ((p.t || '') + ' ' + (p.n || '')).toLowerCase(), et = [];
+    if (f === 'preparacion' && !/presec|sin cepillo/.test(tx)) return null;
+    if (f === 'cierre' && !/sec/.test(tx)) return null;
+    if (/plancha|pasadas/.test(tx)) { if (/sec/.test(tx)) et.push('secado'); else if (/cepillo|estira/.test(tx)) et.push('cepillo'); et.push('plancha'); }
+    else if (/aire fr[ií]o/.test(tx)) et.push('frio');
+    else if (/presec|sin cepillo/.test(tx)) et.push('presecado');
+    else if (/aire|secador/.test(tx)) et.push('secado');
+    else if (/cepillo|jala|estira/.test(tx)) et.push('cepillo');
+    else if (/protector|pulveriza/.test(tx)) et.push('spray');
+    else if (/aplica|reparte|mezcla|producto/.test(tx)) et.push('pincel');
+    if (!et.length) return null;
+    var moj = /^(secado|presecado|frio)$/.test(et[0]) || (id === 'cab_secado' && et[0] === 'cepillo') || (et[0] === 'pincel' && /^hidra_/.test(id));
+    var last = et[et.length - 1];
+    return { et: et, ini: moj ? 'moj' : 'ond', a: /medios/.test(tx) ? 0.35 : 0.06,
+      fin: last === 'plancha' || last === 'peine' ? 'liso' : last === 'secado' ? 'capas' : last === 'frio' ? 'brillo' : null };
+  }
   function escAlisado(K, t, v, prod, plancha) {
+    /* 30-11-2026: con herramientas — queratina: producto → secado → plancha; planchado: secado → plancha; derriz: producto → peine */
+    var H = escHerr(K, t, { v: v, et: prod === 'derriz' ? ['pincel', 'peine'] : prod === 'queratina' ? ['pincel', 'secado', 'plancha'] : ['secado', 'plancha'], ini: prod === 'derriz' || prod === 'queratina' ? 'ond' : 'moj', fin: 'liso', a: 0.06,
+      col: prod === 'queratina' ? 'rgba(236,226,206,.62)' : prod === 'derriz' ? 'rgba(214,224,236,.62)' : '', antes: 'Antes: cabello ondulado · de la nuca hacia arriba, lo de arriba recogido', despues: 'Después: cabello liso, con brillo' });
+    if (H) {
+      if (prod === 'derriz') H.tr.push(K.rotulo('Si el cabello se pone frágil o chicloso: retirar el producto de inmediato', '#B01E45', 0.3), K.rotulo('Se busca quitar volumen al cabello abundante', '#18906A', 0.9));
+      if (prod === 'queratina') H.tr.push(K.rotulo('Se deja de 3 días a una semana · dura de 3 a 6 meses según el producto', '#18906A', 0.92));
+      var cantH = t && t.ficha && t.ficha.cantidades; if (cantH && prod) H.tr.push(K.rotulo('Producto: ' + cantH, '#9A7B2E', 0));
+      return H;
+    }
     var tr = [], C0 = v === 'nuca' ? K.NUCA : K.DER, filas = [1.8, 1.6, 1.4, 1.2, 1.0, 0.8], nf = filas.length, T0 = 0.07, NAT = '#3A2418';
     var phs = []; for (var d = -1.05; d <= 1.06; d += 0.09) if (K.seVe(v, C0 + d, 1.2)) phs.push(C0 + d);
     var cP = prod === 'queratina' ? 'rgba(236,226,206,0.75)' : 'rgba(214,224,236,0.75)';
@@ -653,8 +767,10 @@
         texto: 'Antes de tocar el cabello se prepara todo, como en una receta.' + (her.length ? ' Herramientas: ' + her.join(', ') + '.' : '') + (pro.length ? ' Productos: ' + pro.join(', ') + '.' : '') + (fr.cantidades ? ' Cantidad: ' + fr.cantidades + '.' : '') });
     }
     t.pasos.forEach(function (p, i) {
-      var f = p.fase || 'aplicacion', a, tipo = 'cb' + i + '_' + f;
-      if (f === 'divisiones') a = escDivisiones(K, t, divs.length ? divs : [{ id: 'cuatro', n: 'Cuatro secciones' }], 0.02, 0.8);
+      var f = p.fase || 'aplicacion', a, tipo = 'cb' + i + '_' + f, hz = herrDe(id, p, f);
+      if (hz) { hz.v = na % 2 ? 'lateral' : 'nuca'; hz.col = col; }   /* 30-11-2026: secado, planchado, alisados e hidratación con su herramienta mechón a mechón */
+      if (hz && (a = escHerr(K, t, hz))) na++;
+      else if (f === 'divisiones') a = escDivisiones(K, t, divs.length ? divs : [{ id: 'cuatro', n: 'Cuatro secciones' }], 0.02, 0.8);
       else if (f === 'formula') {
         var fi = t.ficha || {}, pr = proporcion(t), tr = [];
         if (fi.formula) tr.push(K.rotulo('Fórmula: ' + fi.formula, C_RAYA, 0.02));

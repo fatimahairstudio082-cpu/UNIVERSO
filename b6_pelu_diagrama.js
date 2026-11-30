@@ -2037,6 +2037,57 @@
       }
       /* z: zona rellena que aparece (producto aplicado, papel de aluminio); b = borde, a = opacidad final */
       else if (T.k === 'z') { x.setLineDash([]); x.globalAlpha = (T.a || 0.45) * su(u); camino(T.p, T.p.length); x.closePath(); x.fill(); x.globalAlpha = 1; if (T.b && u > 0.05) { x.strokeStyle = T.b; x.lineWidth = 1.6; x.stroke(); } }
+      /* o: herramienta que recorre el mechón de la raíz a la punta (30-11-2026, Fátima: «su planchita pasando mechón a mechón,
+         el cepillo en el cabello, el secado»): h = plancha · cepillo (aire: 'cal'|'frio' = con secador) · secador · pincel ·
+         spray · peine · pinza; n = pasadas; e = tamaño. Se dibuja en el sentido del mechón (eje y local = hacia la punta). */
+      else if (T.k === 'o') {
+        x.setLineDash([]); var oq = T.p, oN = T.n || 1, ow = su(u) * oN, of = ow >= oN ? 1 : ow - Math.floor(ow), oL = oq.length / 2 - 1;
+        var ofi = Math.max(0, Math.min(oL, of * oL)), oi = Math.max(0, Math.min(oL - 1, Math.floor(ofi))), oa = ofi - oi;
+        var oxA = oq[oi * 2], oyA = oq[oi * 2 + 1], oxB = oq[oi * 2 + 2], oyB = oq[oi * 2 + 3], opx = ox + (oxA + (oxB - oxA) * oa) * s, opy = oy + (oyA + (oyB - oyA) * oa) * s;
+        var oan = Math.atan2(oyB - oyA, oxB - oxA) - Math.PI / 2, oe = (T.e || 1) * Math.max(1, s * 1.7), oR = function (a0, b0, w0, h0, r0) { x.beginPath(); x.moveTo(a0 + r0, b0); x.arcTo(a0 + w0, b0, a0 + w0, b0 + h0, r0); x.arcTo(a0 + w0, b0 + h0, a0, b0 + h0, r0); x.arcTo(a0, b0 + h0, a0, b0, r0); x.arcTo(a0, b0, a0 + w0, b0, r0); x.closePath(); };
+        var oAire = function (fx, fy, gx, gy, frio) {   /* chorro de aire del secador: rayas que avanzan hacia el mechón */
+          x.save(); x.strokeStyle = frio ? 'rgba(80,160,230,.85)' : 'rgba(229,138,58,.85)'; x.lineWidth = 2; x.setLineDash([6 * oe, 7 * oe]); x.lineDashOffset = -p * 2600;
+          for (var k3 = -1; k3 <= 1; k3++) { x.beginPath(); x.moveTo(fx + k3 * 4 * oe, fy); x.quadraticCurveTo((fx + gx) / 2 + k3 * 9 * oe, (fy + gy) / 2, gx + k3 * 7 * oe, gy); x.stroke(); }
+          x.restore();
+        };
+        var oSecador = function (cx0, cy0, tx0, ty0, frio) {   /* secador con boquilla apuntando al mechón */
+          var ag = Math.atan2(ty0 - cy0, tx0 - cx0); x.save(); x.translate(cx0, cy0); x.rotate(ag);
+          x.fillStyle = '#34343C'; oR(-6 * oe, -6 * oe, 26 * oe, 12 * oe, 3 * oe); x.fill();
+          x.fillStyle = '#2A2A30'; x.beginPath(); x.arc(-14 * oe, 0, 13 * oe, 0, 7); x.fill(); x.strokeStyle = '#B08D57'; x.lineWidth = 1.5; x.beginPath(); x.arc(-14 * oe, 0, 8 * oe, 0, 7); x.stroke();
+          x.fillStyle = '#34343C'; oR(-19 * oe, 8 * oe, 9 * oe, 28 * oe, 3 * oe); x.fill();
+          x.restore(); var dd = Math.sqrt((tx0 - cx0) * (tx0 - cx0) + (ty0 - cy0) * (ty0 - cy0)) || 1, nx0 = cx0 + (tx0 - cx0) / dd * 22 * oe, ny0 = cy0 + (ty0 - cy0) / dd * 22 * oe;
+          oAire(nx0, ny0, tx0, ty0, frio);
+        };
+        x.save(); x.translate(opx, opy); x.rotate(oan); x.lineCap = 'round';
+        if (T.h === 'plancha') {   /* plancha pequeña: las dos placas cruzan el mechón; el mango sale a un lado */
+          x.fillStyle = 'rgba(229,138,58,.35)'; x.beginPath(); x.ellipse(0, -11 * oe, 16 * oe, 4 * oe, 0, 0, 7); x.fill();
+          x.fillStyle = '#2B2A2E'; oR(-17 * oe, -6 * oe, 34 * oe, 12 * oe, 4 * oe); x.fill();
+          x.strokeStyle = '#D9DCE1'; x.lineWidth = 2.2; x.beginPath(); x.moveTo(-14 * oe, 0); x.lineTo(14 * oe, 0); x.stroke();
+          x.fillStyle = '#3A3940'; oR(15 * oe, -4.5 * oe, 30 * oe, 9 * oe, 4 * oe); x.fill(); x.fillStyle = '#B08D57'; x.fillRect(17 * oe, -1 * oe, 6 * oe, 2 * oe);
+          x.fillStyle = '#E2523B'; x.beginPath(); x.arc(39 * oe, 0, 2 * oe, 0, 7); x.fill();
+        } else if (T.h === 'cepillo') {   /* cepillo redondo que gira; con aire, el secador detrás apuntando al cepillo */
+          x.fillStyle = '#8A5A3C'; oR(10 * oe, -3.5 * oe, 46 * oe, 7 * oe, 3 * oe); x.fill();
+          x.fillStyle = '#4A4A52'; x.beginPath(); x.arc(0, 0, 9 * oe, 0, 7); x.fill();
+          x.strokeStyle = '#EFE4CF'; x.lineWidth = 1.4; var rot = p * 90;
+          for (var k4 = 0; k4 < 16; k4++) { var ak4 = rot + k4 * Math.PI / 8; x.beginPath(); x.moveTo(Math.cos(ak4) * 8 * oe, Math.sin(ak4) * 8 * oe); x.lineTo(Math.cos(ak4) * 15 * oe, Math.sin(ak4) * 15 * oe); x.stroke(); }
+          x.fillStyle = '#2B2A2E'; x.beginPath(); x.arc(0, 0, 4.5 * oe, 0, 7); x.fill();
+          if (T.aire) oSecador(-40 * oe, -34 * oe, -10 * oe, -6 * oe, T.aire === 'frio');
+        } else if (T.h === 'secador') oSecador(-40 * oe, -30 * oe, -4 * oe, 2 * oe, T.aire === 'frio');
+        else if (T.h === 'pincel') {   /* pincel de tinte con el producto en las cerdas */
+          x.fillStyle = '#1F1B18'; oR(8 * oe, -2.5 * oe, 40 * oe, 5 * oe, 2 * oe); x.fill(); x.fillStyle = '#B9BCC2'; x.fillRect(2 * oe, -5 * oe, 7 * oe, 10 * oe);
+          x.fillStyle = T.c || '#EFE6D6'; oR(-9 * oe, -5 * oe, 12 * oe, 10 * oe, 2 * oe); x.fill(); x.strokeStyle = 'rgba(31,27,24,.5)'; x.lineWidth = 1; x.stroke();
+        } else if (T.h === 'spray') {   /* pulverizador: frasco y nube de gotas sobre el mechón */
+          x.fillStyle = '#E9EDF2'; oR(26 * oe, -42 * oe, 14 * oe, 24 * oe, 3 * oe); x.fill(); x.strokeStyle = '#8E98A5'; x.lineWidth = 1.2; x.stroke(); x.fillStyle = '#2B2A2E'; x.fillRect(28 * oe, -48 * oe, 10 * oe, 6 * oe);
+          x.fillStyle = 'rgba(80,160,230,.55)'; for (var k5 = 0; k5 < 14; k5++) { var g5 = ((k5 * 37 + Math.floor(p * 300)) % 100) / 100, gx5 = 26 * oe * (1 - g5) + Math.sin(k5 * 2.1) * 8 * oe * g5, gy5 = -44 * oe * (1 - g5) + Math.cos(k5 * 1.7) * 6 * oe * g5; x.beginPath(); x.arc(gx5, gy5, 1.6 * oe, 0, 7); x.fill(); }
+        } else if (T.h === 'peine') {   /* peine que estira el mechón a 0° */
+          x.fillStyle = '#2B2A2E'; oR(-22 * oe, -8 * oe, 44 * oe, 6 * oe, 2 * oe); x.fill(); x.strokeStyle = '#2B2A2E'; x.lineWidth = 1.6;
+          for (var k6 = -20; k6 <= 20; k6 += 4) { x.beginPath(); x.moveTo(k6 * oe, -3 * oe); x.lineTo(k6 * oe, 5 * oe); x.stroke(); }
+        } else if (T.h === 'pinza') {   /* pinza de seccionar que sujeta el cabello recogido */
+          x.fillStyle = T.c || '#C79A3B'; oR(-26 * oe, -5 * oe, 50 * oe, 4 * oe, 2 * oe); x.fill(); oR(-26 * oe, 1 * oe, 46 * oe, 4 * oe, 2 * oe); x.fill();
+          x.fillStyle = '#8E6B25'; x.beginPath(); x.arc(-20 * oe, 0, 4.5 * oe, 0, 7); x.fill();
+        }
+        x.restore();
+      }
       /* c: reloj de exposición (minutos que avanzan) */
       else if (T.k === 'dv') {   /* 18-10-2026 · lámina de divisiones de b6_divisiones.js en una tarjeta al lado del maniquí, sin taparlo */
         var DV = window.EU_DIVISIONES; if (!DV || !DV.dibujarUna) return;
