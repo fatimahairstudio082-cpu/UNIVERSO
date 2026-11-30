@@ -40,6 +40,29 @@
     /* 24-11-2026 (Fátima eligió la «Propuesta 2»): barras y botones medianoche («A continuación», «▶ Ver la clase»,
        «▶ Ver y escuchar», «Comprobar»…) con letra y filo oro en lugar de letra blanca */
     if (h.indexOf(BTN) >= 0) h = h.split(BTN).join(BTN2);
+    /* 30-11-2026 (Fátima: «hojas medio vacías»): «Antes de empezar» lleva su bienvenida (sus palabras, las mismas de la primera
+       lección del curso) con su retrato; la contraportada, su retrato y las unidades del libro. Nada inventado. */
+    try {
+      if (pg && pg.tipo === 'presentacion') {
+        var iR = h.lastIndexOf('</p>'), bl = '<div style="margin-top:6mm;padding:4mm 5mm;background:' + PAL.soft + ';border-left:1mm solid ' + ORO + ';border-radius:2mm;display:flex;gap:5mm;align-items:flex-start">' +
+          (FOTO_PRES ? '<img src="' + FOTO_PRES + '" alt="" style="width:30mm;height:30mm;border-radius:50%;object-fit:cover;object-position:30% 20%;border:0.6mm solid ' + ORO + ';flex:none">' : '') +
+          '<div><div style="font-size:.78em;letter-spacing:.14em;text-transform:uppercase;color:' + ORO + ';font-weight:700;margin-bottom:2mm">Bienvenida · palabras de la autora</div>' +
+          BIENVENIDA.map(function (b) { return '<p style="margin:0 0 2mm;line-height:1.45"><b style="color:' + PAL.acc + '">' + b[0] + '.</b> ' + b[1] + '</p>'; }).join('') +
+          (C.cfg && C.cfg.autor ? '<div style="font-style:italic;color:' + PAL.acc + '">' + String(C.cfg.autor).replace(/</g, '&lt;') + '</div>' : '') + '</div></div>';
+        if (iR > 0) h = h.slice(0, iR + 4) + bl + h.slice(iR + 4);
+      } else if (pg && pg.tipo === 'contra' && h.indexOf('justify-content:flex-end') > 0) {
+        var cx = [].slice.call(arguments, 3).filter(function (x) { return x && typeof x === 'object'; })[0] || {};
+        var us = (cx.unidades || []).map(function (u) { return String(u.t || ''); }).filter(Boolean);
+        if (us.length) {
+          var i0 = h.indexOf('>', h.indexOf('justify-content:flex-end')) + 1, top = '<div style="margin:auto 0;display:flex;flex-direction:column;gap:5mm">' +
+            '<div style="display:flex;gap:5mm;align-items:center">' + (FOTO_PRES ? '<img src="' + FOTO_PRES + '" alt="" style="width:26mm;height:26mm;border-radius:50%;object-fit:cover;object-position:30% 20%;border:0.6mm solid ' + ORO + ';flex:none">' : '') +
+            '<div><div style="font-size:.75em;letter-spacing:.2em;text-transform:uppercase;color:' + ORO + ';font-weight:700">Lo que vas a aprender</div>' +
+            (C.cfg && C.cfg.autor ? '<div style="margin-top:1.5mm;font-size:.9em;opacity:.85">' + String(C.cfg.autor).replace(/</g, '&lt;') + '</div>' : '') + '</div></div>' +
+            '<div style="columns:2;column-gap:8mm;font-size:.8em;line-height:1.5">' + us.map(function (t, i) { return '<div style="break-inside:avoid"><span style="color:' + ORO + '">' + (i + 1) + '.</span> ' + t.replace(/</g, '&lt;') + '</div>'; }).join('') + '</div></div>';
+          h = h.slice(0, i0) + top + h.slice(i0);
+        }
+      }
+    } catch (e) { }
     return h;
   }
   ED.registrar({ ajuste: ajuste, post: post });

@@ -509,11 +509,13 @@
   /* 27-11-2026 (Fátima: «cada cuadrícula con su animación, su imagen, su explicación… el paso a paso como una receta»): la misma
      escena del paso que enseña el curso, en pequeño (340 px, JPEG 0,7: unos 200 ppp a su tamaño impreso) para que el libro no pese; caja de alto fijo para medir */
   var MINI = {};
-  function mini(p, rec) { if (!p.e) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MINI[k] == null) { try { MINI[k] = window.EU_DIAGRAMA.foto(p.e, 340, 0.7) || ''; } catch (er) { MINI[k] = ''; } } return MINI[k]; }
+  function mini(p, rec) { if (!p.e || !dibuja(p)) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MINI[k] == null) { try { MINI[k] = window.EU_DIAGRAMA.foto(p.e, 340, 0.7) || ''; } catch (er) { MINI[k] = ''; } } return MINI[k]; }
   /* las escenas que ya enseña la hoja de la clase (sin «Cómo queda»: los tres primeros pasos con escena), para no repetirlas en la receta */
+  /* 30-11-2026 (Fátima: «el maniquí limpio y el texto abajo»): sin sus rótulos, una escena que solo tenía texto sería una cabeza vacía; esas no van como imagen */
+  function dibuja(p) { var A = p.e && p.e.anim; return !!(A && (A.tr || []).some(function (T) { return T.k !== 'e'; })); }
   function enHoja1(P) {
     if (P.some(function (p) { return p.etapa === 'queda' && p.e; })) return {};
-    var m = {}; P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e; }).slice(0, 3).forEach(function (p) { m[KEY_PASO(p)] = 1; }); return m;
+    var m = {}; P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e && dibuja(p); }).slice(0, 3).forEach(function (p) { m[KEY_PASO(p)] = 1; }); return m;
   }
   function maniquí(p, rec) { if (!p.e) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MANI[k] == null) { try { MANI[k] = window.EU_DIAGRAMA.foto(p.e, 760, 0.82) || ''; } catch (er) { MANI[k] = ''; } } return MANI[k]; }
 
@@ -690,6 +692,12 @@
     }
     /* la hoja de la clase: si con la foto, las tres vistas y el reproductor no cabe, sus imágenes se achican (hasta un 50 %) */
     if (Md) out.forEach(function (q) { if (q.tipo === 'pe_clase' && q.parte === 1 && !q.junta) { q.sh = 0; while (q.sh < 0.5 && !cabe(q)) q.sh = Math.round((q.sh + 0.1) * 10) / 10; } });
+    /* 30-11-2026 (Fátima: «hojas medio vacías»): si a la hoja de la clase le sobra mucho sitio, sus imágenes crecen (hasta un 60 %) mientras quepa */
+    if (Md) out.forEach(function (q) {
+      if (q.tipo !== 'pe_clase' || q.parte !== 1 || q.junta || q.sh) return;
+      var h = Md.hueco(q, res); if (!h || h.libre < 45) return;
+      while (q.sh > -0.6) { q.sh = Math.round((q.sh - 0.1) * 10) / 10; if (!cabe(q)) { q.sh = Math.round((q.sh + 0.1) * 10) / 10; break; } }
+    });
     /* páginas y solucionario renumerados */
     var mapa = {};
     out.forEach(function (p, i) { if (p.num != null && !quitadas[p.num]) mapa[p.num] = i + 1; });
@@ -744,13 +752,29 @@
           }
           return null;
         };
+        /* 30-11-2026 (Fátima: «hojas medio vacías»): sin escena libre ni foto, la misma técnica de la unidad a mitad de una de sus
+           escenas (el momento del proceso, como ya hace la hoja de la técnica); cada momento una sola vez en el libro */
+        var LA = window.EU_PELU_LIBRO_ANIM, mitadYa = {};
+        var mitad = function (u) {
+          if (!LA || !LA.datos || !LA.foto) return null;
+          var NOI = LA.NO_IMPRESO || /^cb_receta$|_preparacion$|_cierre$/, tecs = LL.tecsDe(u);
+          for (var ti = 0; ti < tecs.length; ti++) {
+            var d = LA.datos(tecs[ti]); if (!d || !d.E || !d.E.escenas) continue;
+            for (var k = 0; k < d.E.escenas.length; k++) {
+              var e = d.E.escenas[k], cl = tecs[ti] + '|' + k; if (mitadYa[cl] || NOI.test(e.tipo || '') || /^cb_lam_|^foto/.test(e.tipo || '')) continue;
+              var src = LA.foto(tecs[ti], k, 640, 0.7); if (!src) continue;
+              mitadYa[cl] = 1; return { e: { tipo: e.tipo, t: e.t + ' · durante el proceso', texto: e.texto || '' }, src: src };
+            }
+          }
+          return null;
+        };
         out.forEach(function (q) {
           [q.v && q.v.items, q.items].forEach(function (a) { if (q.tipo !== 'vis' || !a) return; for (var i = a.length - 1; i >= 0; i--) if (GEN_V.test(String(a[i] && a[i].e || '').replace(/<[^>]+>/g, ''))) a.splice(i, 1); });
           if (q.fill2 && q.fill2.lin) { q.fill2 = Object.assign({}, q.fill2); delete q.fill2.lin; delete q.fill2.titL; }
           if (!LL || !LL.escenaDe || !LL.tecsDe || !q.u || /^(portada|contra|indice|creditos|glosario|solucion|bibliografia|pe_diagrama|pe_animada|pe_galeria|pe_salon|pe_escena)$/.test(q.tipo)) return;
           if (q.fill2 && (q.fill2.fig || (q.fill2.its && q.fill2.its.length))) return;
           var h = Md.hueco(q, res); if (!h || h.libre < 55) return;
-          var r = LL.escenaDe(q, res.C, 'hueco', LL.tecsDe(q.u), q.num || 0, 0) || fotoUnidad(q.u); if (!r) return;
+          var r = LL.escenaDe(q, res.C, 'hueco', LL.tecsDe(q.u), q.num || 0, 0) || fotoUnidad(q.u) || mitad(q.u); if (!r) return;
           var T = res.C.T, alto = Math.min(120, Math.floor(h.libre - 24)), antes = q.fill2;
           q.fill2 = Object.assign({}, antes && !antes.nada ? antes : {}, { fig: '<div data-escena="' + String(r.e.tipo).replace(/"/g, '') + '" style="height:100%;width:100%;display:flex;flex-direction:column;align-items:center">' +
             '<img src="' + r.src + '" alt="" style="flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;display:block;border-radius:' + Math.min(T.r || 4, 6) + 'px">' +
@@ -930,8 +954,8 @@
       var ficha = r.k === 'corte' ? fichaCorte(P.E && P.E.R, T) : r.cer ? fichaTinte(r.cer, T) : '';
       /* 27-11-2026 (Fátima: «cómo queda de adelante, de atrás y de lado, de cada corte específico»): las tres vistas */
       var sh = 1 - (pg.sh || 0), qd = fin.filter(function (p) { return p.e; }).slice(0, 3), hq = Math.round((alto ? (qd.length > 2 ? 46 : 50) : 32) * sh);
-      var resul = qd.length ? '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo queda</div><div style="display:grid;grid-template-columns:repeat(' + qd.length + ',minmax(0,1fr));gap:3mm">' +
-        qd.map(function (p) { var m = maniquí(p, pg.rec); return m ? '<div>' + img(m, p.t, hq) + '<div style="font-size:.7em;margin-top:1mm">' + esc(p.t) + '</div></div>' : ''; }).join('') + '</div></div>' : '';
+      var resul = qd.length ? '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo queda</div><div style="display:grid;grid-template-columns:repeat(' + (sh > 1.25 && qd.length > 2 ? 2 : qd.length) + ',minmax(0,1fr));gap:3mm">' +
+        qd.map(function (p, i) { var m = maniquí(p, pg.rec); return m ? '<div' + (sh > 1.25 && qd.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hq) + '<div style="font-size:.7em;margin-top:1mm">' + esc(p.t) + '</div></div>' : ''; }).join('') + '</div></div>' : '';
       var esc0 = P.filter(function (p) { return p.e && p.e.anim; }), ver = '';
       if (web && esc0.length) {
         var portada = esc0[0] ? maniquí(esc0[0], pg.rec) : '';   /* 27-11-2026: la primera escena de la clase (las tres vistas de «Cómo queda» ya van arriba) */
@@ -942,9 +966,9 @@
       /* una técnica sin «Cómo queda» (hidratación, secado…): sus tres primeros pasos con su escena, «Cómo se hace» */
       var como = '';
       if (!qd.length) {
-        var h1v = P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e; }).slice(0, 3), hc = Math.round((alto ? 44 : 30) * sh);
-        if (h1v.length) como = '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo se hace</div><div style="display:grid;grid-template-columns:repeat(' + h1v.length + ',minmax(0,1fr));gap:3mm">' +
-          h1v.map(function (p) { var m = mini(p, pg.rec); return m ? '<div>' + img(m, p.t, hc) + '<div style="font-size:.7em;margin-top:1mm">' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '</div></div>' : ''; }).join('') + '</div></div>';
+        var h1v = P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e && dibuja(p); }).slice(0, 3), hc = Math.round((alto ? 44 : 30) * sh);
+        if (h1v.length) como = '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo se hace</div><div style="display:grid;grid-template-columns:repeat(' + (sh > 1.25 && h1v.length > 2 ? 2 : h1v.length) + ',minmax(0,1fr));gap:3mm">' +
+          h1v.map(function (p, i) { var m = mini(p, pg.rec); return m ? '<div' + (sh > 1.25 && h1v.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hc) + '<div style="font-size:.7em;margin-top:1mm">' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '</div></div>' : ''; }).join('') + '</div></div>';
       }
       var hF = Math.round((alto ? (ver ? 62 : 76) : 46) * sh);
       return H.cabecera(C, pg) + kick((pg.u && pg.u.t ? pg.u.t + ' · ' : '') + 'Clase') + H.h1(C, esc(r.n)) +
