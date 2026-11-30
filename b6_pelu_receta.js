@@ -935,6 +935,7 @@
     L.forEach(function (q) { var x = q.tipo === 'pe_clase' && R[q.rec] ? (q.parte === 2 ? q : q.junta) : null; if (x) pasosHoja(x).forEach(function (p) { var k = KEY_PASO(p); if (m[k] == null) m[k] = q.num; }); });
     PRIMERA.set(L, m); return m;
   }
+  var VISTA = { frente: 'De frente', lateral: 'De lado', nuca: 'Atrás', arriba: 'Desde arriba', cenit: 'Desde arriba' };
   function paginaClase(pg, C, modo, ctx) {
     /* 27-11-2026 (Fátima: «un corte es una clase»; sin hojas a medias): si la receta es corta y cabe, va en la misma hoja que su clase */
     if (pg.parte === 1 && pg.junta) {
@@ -953,9 +954,9 @@
       var texto = clase.slice(0, 1).map(function (p) { return p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto; }).join(' ');
       var ficha = r.k === 'corte' ? fichaCorte(P.E && P.E.R, T) : r.cer ? fichaTinte(r.cer, T) : '';
       /* 27-11-2026 (Fátima: «cómo queda de adelante, de atrás y de lado, de cada corte específico»): las tres vistas */
-      var sh = 1 - (pg.sh || 0), qd = fin.filter(function (p) { return p.e; }).slice(0, 3), hq = Math.round((alto ? (qd.length > 2 ? 46 : 50) : 32) * sh);
+      var sh = 1 - (pg.sh || 0), qd = fin.filter(function (p) { return p.e; }).slice(0, 3).sort(function (a, b) { var o = { frente: 0, lateral: 1, nuca: 2 }; return (o[a.e.vista] != null ? o[a.e.vista] : 3) - (o[b.e.vista] != null ? o[b.e.vista] : 3); }), hq = Math.round((alto ? (qd.length > 2 ? 46 : 50) : 32) * sh);
       var resul = qd.length ? '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo queda</div><div style="display:grid;grid-template-columns:repeat(' + (sh > 1.25 && qd.length > 2 ? 2 : qd.length) + ',minmax(0,1fr));gap:3mm">' +
-        qd.map(function (p, i) { var m = maniquí(p, pg.rec); return m ? '<div' + (sh > 1.25 && qd.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hq) + '<div style="font-size:.7em;margin-top:1mm">' + esc(p.t) + '</div></div>' : ''; }).join('') + '</div></div>' : '';
+        qd.map(function (p, i) { var m = maniquí(p, pg.rec); return m ? '<div' + (sh > 1.25 && qd.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hq) + '<div style="font-size:.74em;margin-top:1mm;text-align:center;letter-spacing:.06em;text-transform:uppercase;color:' + T.acc + ';font-weight:700">' + esc(VISTA[p.e.vista] || p.t) + '</div></div>' : ''; }).join('') + '</div></div>' : '';
       var esc0 = P.filter(function (p) { return p.e && p.e.anim; }), ver = '';
       if (web && esc0.length) {
         var portada = esc0[0] ? maniquí(esc0[0], pg.rec) : '';   /* 27-11-2026: la primera escena de la clase (las tres vistas de «Cómo queda» ya van arriba) */
@@ -971,9 +972,11 @@
           h1v.map(function (p, i) { var m = mini(p, pg.rec); return m ? '<div' + (sh > 1.25 && h1v.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hc) + '<div style="font-size:.7em;margin-top:1mm">' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '</div></div>' : ''; }).join('') + '</div></div>';
       }
       var hF = Math.round((alto ? (ver ? 62 : 76) : 46) * sh);
+      /* 30-11-2026 (Fátima, su lámina de revista: resultado arriba de frente, de lado y de atrás, y debajo los pasos numerados con su imagen;
+         «mi imagen no es necesaria, que se entienda su animación»): el resultado o «Cómo se hace» abre la hoja; sin la foto de referencia */
       return H.cabecera(C, pg) + kick((pg.u && pg.u.t ? pg.u.t + ' · ' : '') + 'Clase') + H.h1(C, esc(r.n)) +
-        (f ? img(f.src, f.t, hF) : '') +
-        '<div style="font-size:.98em;line-height:1.55;margin-top:3mm">' + esc(texto) + '</div>' + ficha + resul + como + ver +
+        resul + como +
+        '<div style="font-size:.98em;line-height:1.55;margin-top:3mm">' + esc(texto) + '</div>' + ficha + ver +
         (web && r.k === 'corte' && practicasActivo(C) ? '<div data-practicas="1" data-clave="' + esc((C.titulo || '') + '|' + pg.rec) + '" data-titulo="' + esc(r.n) + '"></div>' : '') + H.folio(C, pg);   /* 16-11-2026: «Mis prácticas» (solo web) */
     }
     /* hoja 2: la receta paso a paso, la práctica y lo que viene después */
@@ -983,17 +986,19 @@
     var corta = function (t) { t = String(t || ''); if (!largo) return t; var m = /^(.{40,220}?[.!?])(\s|$)/.exec(t); return m ? m[1] : t.slice(0, 220); };
     var PV = primeraVez(ctx);
     var Y1 = enHoja1(P), hm = Math.round((alto ? 30 : 22) * (1 - (pg.sh || 0)));
-    var lista = '<ol start="' + (de + 1) + '" style="margin:0;padding-left:6mm;font-size:' + (largo ? '.82em' : '.9em') + ';line-height:1.42">' + vis.map(function (p) {
-      var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto;
+    /* 30-11-2026 (Fátima, su lámina de revista): los pasos en dos columnas, cada uno con su número grande, su texto y, a la derecha,
+       la imagen de su propia escena del maniquí; se leen de arriba abajo, primero la columna de la izquierda */
+    var num = function (n) { return '<div style="font-size:1.9em;font-weight:800;line-height:1;color:' + T.acc + ';margin:0 0 1mm">' + n + '</div>'; };
+    var lista = '<div style="columns:2;column-gap:5mm;font-size:' + (largo ? '.8em' : '.86em') + ';line-height:1.4">' + vis.map(function (p, i) {
+      var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto, n = de + i + 1, tt = esc(String(p.t).replace(/^(Visualización|Clase) · /, ''));
+      var tarj = function (dentro) { return '<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 3mm;padding:0 0 3mm;border-bottom:.3mm solid ' + T.soft + '">' + dentro + '</div>'; };
       var n1 = PV && PV[KEY_PASO(p)];
-      if (n1 && n1 < pg.num) return '<li style="margin:0 0 1.6mm"><b>' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + ':</b> <i style="opacity:.8">igual que en la pág. ' + n1 + '.</i></li>';
-      /* 27-11-2026: el paso con la imagen de su propia escena (la del curso), a la izquierda; el texto, a la derecha */
+      if (n1 && n1 < pg.num) return tarj(num(n) + '<b>' + tt + ':</b> <i style="opacity:.8">igual que en la pág. ' + n1 + '.</i>');
       var m = p.e && !Y1[KEY_PASO(p)] ? mini(p, pg.rec) : '';
-      if (m) return '<li style="margin:0 0 2.4mm;break-inside:avoid"><div style="display:grid;grid-template-columns:' + Math.round(hm * 1.35) + 'mm minmax(0,1fr);gap:3mm;align-items:start">' +
-        '<div style="height:' + hm + 'mm;background:' + T.soft + ';border-radius:' + rad + 'px;overflow:hidden;display:flex;align-items:center;justify-content:center"><img src="' + m + '" alt="" style="display:block;max-width:100%;max-height:100%;object-fit:contain"></div>' +
-        '<div><b>' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '.</b> ' + esc(corta(tx)) + '</div></div></li>';
-      return '<li style="margin:0 0 1.6mm"><b>' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '.</b> ' + esc(corta(tx)) + '</li>';
-    }).join('') + '</ol>';
+      if (m) return tarj('<div style="display:grid;grid-template-columns:minmax(0,1fr) ' + Math.round(hm * 1.25) + 'mm;gap:2.5mm;align-items:start"><div>' + num(n) + '<b>' + tt + '.</b> ' + esc(corta(tx)) + '</div>' +
+        '<div style="height:' + hm + 'mm;background:' + T.soft + ';border-radius:' + rad + 'px;overflow:hidden;display:flex;align-items:center;justify-content:center"><img src="' + m + '" alt="" style="display:block;max-width:100%;max-height:100%;object-fit:contain"></div></div>');
+      return tarj(num(n) + '<b>' + tt + '.</b> ' + esc(corta(tx)));
+    }).join('') + '</div>';
     if (pg.qs) qs = pg.qs.map(function (q) { return { q: q }; });   /* 16-11-2026: sin las preguntas que ya salieron en el libro */
     if (!ult) qs = [];
     var prac = qs.length ? caja(T, 'Práctica', '<ol style="margin:0;padding-left:5mm">' + qs.map(function (p) { return '<li style="margin:0 0 1mm">' + esc(p.q.e) + ' <i>(' + p.q.o.map(function (o, i) { return String.fromCharCode(97 + i) + ') ' + esc(o); }).join(' · ') + ')</i></li>'; }).join('') + '</ol><div style="margin-top:1mm;opacity:.8">Respuestas: ' + qs.map(function (p, i) { return (i + 1) + String.fromCharCode(97 + p.q.c); }).join(' · ') + '</div>') : '';
