@@ -50,7 +50,7 @@
           BIENVENIDA.map(function (b) { return '<p style="margin:0 0 2mm;line-height:1.45"><b style="color:' + PAL.acc + '">' + b[0] + '.</b> ' + b[1] + '</p>'; }).join('') +
           (C.cfg && C.cfg.autor ? '<div style="font-style:italic;color:' + PAL.acc + '">' + String(C.cfg.autor).replace(/</g, '&lt;') + '</div>' : '') + '</div></div>';
         if (iR > 0) h = h.slice(0, iR + 4) + bl + h.slice(iR + 4);
-      } else if (pg && pg.tipo === 'contra' && h.indexOf('justify-content:flex-end') > 0) {
+      } else if (pg && pg.tipo === 'contra' && h.indexOf('justify-content:flex-end') > 0 && !(((C.cfg && C.cfg.acab) || {}).portada && ((C.cfg && C.cfg.acab) || {}).portada !== 'auto')) {   /* 30-11-2026: con un diseño de portada elegido, la contraportada es la de ese diseño, sin el retrato */
         var cx = [].slice.call(arguments, 3).filter(function (x) { return x && typeof x === 'object'; })[0] || {};
         var us = (cx.unidades || []).map(function (u) { return String(u.t || ''); }).filter(Boolean);
         if (us.length) {
