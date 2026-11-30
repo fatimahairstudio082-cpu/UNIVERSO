@@ -693,11 +693,11 @@
       while (!cabe(c1) && c1.sh < 0.3) c1.sh = Math.round((c1.sh + 0.1) * 10) / 10;
       if (cabe(c1)) { out.splice(ji + 1, 1); r2.sh = c1.sh; } else { delete c1.junta; c1.sh = 0; }
     }
-    /* 30-11-2026 (Fátima, su lámina de revista: el resultado arriba y debajo los pasos en la misma hoja): si la receta tiene varias hojas,
+    /* 30-11-2026 (Fátima, su lámina de revista: el resultado arriba y debajo los pasos en la misma hoja): si la receta no cabe entera,
        sus primeros pasos empiezan en la hoja de la clase (los que caben) y los demás se reparten de nuevo en hojas llenas */
     if (Md) for (var jk = 0; jk < out.length - 1; jk++) {
       var c3 = out[jk], r3 = out[jk + 1];
-      if (c3.tipo !== 'pe_clase' || c3.parte !== 1 || c3.junta || r3.tipo !== 'pe_clase' || r3.parte !== 2 || r3.rec !== c3.rec || !(r3.hojas > 1) || r3.de) continue;
+      if (c3.tipo !== 'pe_clase' || c3.parte !== 1 || c3.junta || r3.tipo !== 'pe_clase' || r3.parte !== 2 || r3.rec !== c3.rec || !(r3.hojas >= 1) || r3.de) continue;
       var nv3 = nvDe(c3.rec), kk = 0, j3 = Object.assign({}, r3, { de: 0, a: 0, ult: false, hoja: 1 }); delete j3.sh; c3.sh = 0;
       while (kk < nv3) { j3.a = kk + 1; j3.ult = j3.a >= nv3; c3.junta = j3; if (!cabe(c3)) break; kk++; }
       j3.a = kk; j3.ult = kk >= nv3;
