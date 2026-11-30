@@ -638,17 +638,7 @@
       var Pk = pasos(k), nv = Pk.filter(function (x) { return x.etapa === 'clase' && !x.q; }).length - 1 + Pk.filter(function (x) { return x.etapa === 'vis' && !x.q; }).length, LIM = 12, nh = Math.max(1, Math.ceil(nv / LIM));
       if (!Md) for (var h = 0; h < nh; h++) { var q = nueva(k, 2, p); q.de = h * LIM; q.a = (h + 1) * LIM; q.ult = h === nh - 1; q.hoja = h + 1; q.hojas = nh; out.push(q); }
       else {
-        var empaca = function (sh) {
-          var de = 0, hs = [], base = prov.length;
-          do {
-            var q2 = nueva(k, 2, p); q2.de = de; q2.a = Math.min(nv, de + 1); q2.ult = q2.a >= nv; q2.sig = 'La clase siguiente'; q2.sh = sh;
-            while (q2.a < nv) { q2.a++; q2.ult = q2.a >= nv; if (!cabe(q2)) { q2.a--; q2.ult = q2.a >= nv; break; } }
-            if (q2.ult && q2.a - de > 1 && !cabe(q2)) { q2.a--; q2.ult = false; }   /* la práctica no cabe: el último paso va con ella a la hoja siguiente */
-            delete q2.sig; hs.push(q2); prov.push(q2); q2.num = prov.length; de = q2.a;
-          } while (de < nv);
-          prov.length = base; hs.forEach(function (x) { delete x.num; });
-          return hs;
-        };
+        var empaca = function (sh) { return empacar(k, p, nv, sh, 0); };
         /* si la última hoja se queda con uno o dos pasos, las imágenes de esa receta se achican un poco para que quepa en una hoja menos */
         var hs = empaca(0), hsN;
         for (var shr = 0.15; hs.length > 1 && (hs[hs.length - 1].a - hs[hs.length - 1].de) <= 2 && shr <= 0.46; shr += 0.15) { hsN = empaca(Math.round(shr * 100) / 100); if (hsN.length < hs.length) { hs = hsN; break; } }
@@ -659,6 +649,19 @@
       Object.keys(tras).forEach(function (k2) { if (tras[k2] === k && !hayPropia(k2)) poner(k2, p); });
       return true;
     }
+    /* reparte los pasos de una receta, desde el paso «start», en hojas llenas (cada hoja con los pasos que caben) */
+    function empacar(k, p, nv, sh, start) {
+          var de = start || 0, hs = [], base = prov.length;
+          do {
+            var q2 = nueva(k, 2, p); q2.de = de; q2.a = Math.min(nv, de + 1); q2.ult = q2.a >= nv; q2.sig = 'La clase siguiente'; q2.sh = sh;
+            while (q2.a < nv) { q2.a++; q2.ult = q2.a >= nv; if (!cabe(q2)) { q2.a--; q2.ult = q2.a >= nv; break; } }
+            if (q2.ult && q2.a - de > 1 && !cabe(q2)) { q2.a--; q2.ult = false; }   /* la práctica no cabe: el último paso va con ella a la hoja siguiente */
+            delete q2.sig; hs.push(q2); prov.push(q2); q2.num = prov.length; de = q2.a;
+          } while (de < nv);
+          prov.length = base; hs.forEach(function (x) { delete x.num; });
+          return hs;
+    }
+    function nvDe(k) { var Pk = pasos(k); return Pk.filter(function (x) { return x.etapa === 'clase' && !x.q; }).length - 1 + Pk.filter(function (x) { return x.etapa === 'vis' && !x.q; }).length; }
     function hayPropia(k2) { return pages.some(function (q) { return claveDe(q) === k2; }); }
     var modIni = {};   /* recetas sin hoja propia que abren su módulo (corte cuadrado en capas, flequillo de lado) */
     Object.keys(R).forEach(function (k) { if (R[k].modulo) modIni[R[k].modulo] = (modIni[R[k].modulo] || []).concat(k); });
@@ -689,6 +692,22 @@
       c1.junta = r2; c1.sh = 0;
       while (!cabe(c1) && c1.sh < 0.3) c1.sh = Math.round((c1.sh + 0.1) * 10) / 10;
       if (cabe(c1)) { out.splice(ji + 1, 1); r2.sh = c1.sh; } else { delete c1.junta; c1.sh = 0; }
+    }
+    /* 30-11-2026 (Fátima, su lámina de revista: el resultado arriba y debajo los pasos en la misma hoja): si la receta tiene varias hojas,
+       sus primeros pasos empiezan en la hoja de la clase (los que caben) y los demás se reparten de nuevo en hojas llenas */
+    if (Md) for (var jk = 0; jk < out.length - 1; jk++) {
+      var c3 = out[jk], r3 = out[jk + 1];
+      if (c3.tipo !== 'pe_clase' || c3.parte !== 1 || c3.junta || r3.tipo !== 'pe_clase' || r3.parte !== 2 || r3.rec !== c3.rec || !(r3.hojas > 1) || r3.de) continue;
+      var nv3 = nvDe(c3.rec), kk = 0, j3 = Object.assign({}, r3, { de: 0, a: 0, ult: false, hoja: 1 }); delete j3.sh; c3.sh = 0;
+      while (kk < nv3) { j3.a = kk + 1; j3.ult = j3.a >= nv3; c3.junta = j3; if (!cabe(c3)) break; kk++; }
+      j3.a = kk; j3.ult = kk >= nv3;
+      if (kk < 2) { delete c3.junta; continue; }   /* menos de dos pasos: no compensa, la receta va entera en sus hojas */
+      var nr = 0; while (out[jk + 1 + nr] && out[jk + 1 + nr].tipo === 'pe_clase' && out[jk + 1 + nr].parte === 2 && out[jk + 1 + nr].rec === c3.rec) nr++;
+      var sigU = out[jk + nr].sig, hs3 = kk < nv3 ? empacar(c3.rec, { u: r3.u, n: r3.n }, nv3, 0, kk) : [];
+      (hs3.length ? hs3[hs3.length - 1] : j3).sig = sigU;
+      hs3.forEach(function (x) { delete x.sh; });
+      var tot = 1 + hs3.length; j3.hojas = tot; hs3.forEach(function (x, i) { x.hoja = i + 2; x.hojas = tot; });
+      out.splice.apply(out, [jk + 1, nr].concat(hs3));
     }
     /* la hoja de la clase: si con la foto, las tres vistas y el reproductor no cabe, sus imágenes se achican (hasta un 50 %) */
     if (Md) out.forEach(function (q) { if (q.tipo === 'pe_clase' && q.parte === 1 && !q.junta) { q.sh = 0; while (q.sh < 0.5 && !cabe(q)) q.sh = Math.round((q.sh + 0.1) * 10) / 10; } });
