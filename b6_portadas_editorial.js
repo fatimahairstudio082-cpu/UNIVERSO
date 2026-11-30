@@ -35,8 +35,9 @@
     var sub = C.libre ? (C.cfg.subtitulo || C.subtitulo || '') : [C.cursoN, C.N && C.N.n && String(C.cursoN).indexOf(C.N.n) !== 0 ? C.N.n : ''].filter(Boolean).join(' · ');
     return { titulo: C.titulo || C.matN || '', sub: sub, autor: C.cfg.autor || '', sello: C.cfg.centro || C.matN || '', anio: new Date().getFullYear() };
   }
-  function svgPara(C) {
+  function svgPara(C, sinTexto) {
     var A = (C.cfg && C.cfg.acab) || {}, el = elegir(C), t = textoLibro(C), c = Object.assign({}, el.cfg);
+    if (sinTexto) c.sinTexto = true;   /* contraportada: solo la ilustración */
     ['titulo', 'sub', 'autor', 'sello', 'anio'].forEach(function (k) { if (!c[k]) c[k] = t[k]; });
     if (A.portadaPal !== '' && A.portadaPal != null) c.pal = +A.portadaPal;
     delete c.ancho;
@@ -124,6 +125,12 @@
   ED.registrar({ post: function (h, pg, C) {
     var A0 = (C.cfg && C.cfg.acab) || {};
     if (A0.portada === 'estilo' && (pg.tipo === 'portada' || pg.tipo === 'contra')) { try { return pg.tipo === 'portada' ? (A0.portadaEst === 'masterclass' ? portadaMaster(C) : A0.portadaEst === 'imagen' ? portadaImagen(C) : portadaEstilo(C)) : contraEstilo(h, C); } catch (e) { console.warn('portada estilo', e); return h; } }
+    /* 30-11-2026 (Fátima: «portada y contraportada con la portada profesional elegida»): con la ilustración premium, la
+       contraportada lleva la misma ilustración de fondo bajo un velo oscuro; su texto, licencia y sello siguen */
+    if (pg.tipo === 'contra' && A0.portada === 'premium') {
+      try { var sv = svgPara(C, true); if (sv) return String(h).replace(/(position:absolute;inset:0;)background:[^;]+;/, '$1background:linear-gradient(180deg,rgba(14,13,12,.62),rgba(14,13,12,.9)),url(\'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sv).replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29') + '\') center/cover no-repeat;'); } catch (e) { console.warn('contra premium', e); }
+      return h;
+    }
     if (pg.tipo !== 'portada') return h;
     var A = (C.cfg && C.cfg.acab) || {}; if (A.portada !== 'premium') return h;
     try { return '<div style="position:absolute;inset:0;overflow:hidden">' + svgPara(C) + '</div>'; } catch (e) { console.warn('portada premium', e); return h; }
