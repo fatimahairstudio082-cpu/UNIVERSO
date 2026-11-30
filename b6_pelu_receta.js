@@ -690,6 +690,12 @@
     }
     /* la hoja de la clase: si con la foto, las tres vistas y el reproductor no cabe, sus imágenes se achican (hasta un 50 %) */
     if (Md) out.forEach(function (q) { if (q.tipo === 'pe_clase' && q.parte === 1 && !q.junta) { q.sh = 0; while (q.sh < 0.5 && !cabe(q)) q.sh = Math.round((q.sh + 0.1) * 10) / 10; } });
+    /* 30-11-2026 (Fátima: «hojas medio vacías»): si a la hoja de la clase le sobra mucho sitio, sus imágenes crecen (hasta un 60 %) mientras quepa */
+    if (Md) out.forEach(function (q) {
+      if (q.tipo !== 'pe_clase' || q.parte !== 1 || q.junta || q.sh) return;
+      var h = Md.hueco(q, res); if (!h || h.libre < 45) return;
+      while (q.sh > -0.6) { q.sh = Math.round((q.sh - 0.1) * 10) / 10; if (!cabe(q)) { q.sh = Math.round((q.sh + 0.1) * 10) / 10; break; } }
+    });
     /* páginas y solucionario renumerados */
     var mapa = {};
     out.forEach(function (p, i) { if (p.num != null && !quitadas[p.num]) mapa[p.num] = i + 1; });
