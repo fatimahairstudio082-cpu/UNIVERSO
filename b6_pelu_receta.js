@@ -509,11 +509,13 @@
   /* 27-11-2026 (Fátima: «cada cuadrícula con su animación, su imagen, su explicación… el paso a paso como una receta»): la misma
      escena del paso que enseña el curso, en pequeño (340 px, JPEG 0,7: unos 200 ppp a su tamaño impreso) para que el libro no pese; caja de alto fijo para medir */
   var MINI = {};
-  function mini(p, rec) { if (!p.e) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MINI[k] == null) { try { MINI[k] = window.EU_DIAGRAMA.foto(p.e, 340, 0.7) || ''; } catch (er) { MINI[k] = ''; } } return MINI[k]; }
+  function mini(p, rec) { if (!p.e || !dibuja(p)) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MINI[k] == null) { try { MINI[k] = window.EU_DIAGRAMA.foto(p.e, 340, 0.7) || ''; } catch (er) { MINI[k] = ''; } } return MINI[k]; }
   /* las escenas que ya enseña la hoja de la clase (sin «Cómo queda»: los tres primeros pasos con escena), para no repetirlas en la receta */
+  /* 30-11-2026 (Fátima: «el maniquí limpio y el texto abajo»): sin sus rótulos, una escena que solo tenía texto sería una cabeza vacía; esas no van como imagen */
+  function dibuja(p) { var A = p.e && p.e.anim; return !!(A && (A.tr || []).some(function (T) { return T.k !== 'e'; })); }
   function enHoja1(P) {
     if (P.some(function (p) { return p.etapa === 'queda' && p.e; })) return {};
-    var m = {}; P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e; }).slice(0, 3).forEach(function (p) { m[KEY_PASO(p)] = 1; }); return m;
+    var m = {}; P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e && dibuja(p); }).slice(0, 3).forEach(function (p) { m[KEY_PASO(p)] = 1; }); return m;
   }
   function maniquí(p, rec) { if (!p.e) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MANI[k] == null) { try { MANI[k] = window.EU_DIAGRAMA.foto(p.e, 760, 0.82) || ''; } catch (er) { MANI[k] = ''; } } return MANI[k]; }
 
@@ -964,7 +966,7 @@
       /* una técnica sin «Cómo queda» (hidratación, secado…): sus tres primeros pasos con su escena, «Cómo se hace» */
       var como = '';
       if (!qd.length) {
-        var h1v = P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e; }).slice(0, 3), hc = Math.round((alto ? 44 : 30) * sh);
+        var h1v = P.filter(function (p) { return p.etapa === 'vis' && !p.q && p.e && dibuja(p); }).slice(0, 3), hc = Math.round((alto ? 44 : 30) * sh);
         if (h1v.length) como = '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo se hace</div><div style="display:grid;grid-template-columns:repeat(' + (sh > 1.25 && h1v.length > 2 ? 2 : h1v.length) + ',minmax(0,1fr));gap:3mm">' +
           h1v.map(function (p, i) { var m = mini(p, pg.rec); return m ? '<div' + (sh > 1.25 && h1v.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hc) + '<div style="font-size:.7em;margin-top:1mm">' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '</div></div>' : ''; }).join('') + '</div></div>';
       }
