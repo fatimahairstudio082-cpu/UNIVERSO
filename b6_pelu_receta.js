@@ -638,17 +638,7 @@
       var Pk = pasos(k), nv = Pk.filter(function (x) { return x.etapa === 'clase' && !x.q; }).length - 1 + Pk.filter(function (x) { return x.etapa === 'vis' && !x.q; }).length, LIM = 12, nh = Math.max(1, Math.ceil(nv / LIM));
       if (!Md) for (var h = 0; h < nh; h++) { var q = nueva(k, 2, p); q.de = h * LIM; q.a = (h + 1) * LIM; q.ult = h === nh - 1; q.hoja = h + 1; q.hojas = nh; out.push(q); }
       else {
-        var empaca = function (sh) {
-          var de = 0, hs = [], base = prov.length;
-          do {
-            var q2 = nueva(k, 2, p); q2.de = de; q2.a = Math.min(nv, de + 1); q2.ult = q2.a >= nv; q2.sig = 'La clase siguiente'; q2.sh = sh;
-            while (q2.a < nv) { q2.a++; q2.ult = q2.a >= nv; if (!cabe(q2)) { q2.a--; q2.ult = q2.a >= nv; break; } }
-            if (q2.ult && q2.a - de > 1 && !cabe(q2)) { q2.a--; q2.ult = false; }   /* la práctica no cabe: el último paso va con ella a la hoja siguiente */
-            delete q2.sig; hs.push(q2); prov.push(q2); q2.num = prov.length; de = q2.a;
-          } while (de < nv);
-          prov.length = base; hs.forEach(function (x) { delete x.num; });
-          return hs;
-        };
+        var empaca = function (sh) { return empacar(k, p, nv, sh, 0); };
         /* si la última hoja se queda con uno o dos pasos, las imágenes de esa receta se achican un poco para que quepa en una hoja menos */
         var hs = empaca(0), hsN;
         for (var shr = 0.15; hs.length > 1 && (hs[hs.length - 1].a - hs[hs.length - 1].de) <= 2 && shr <= 0.46; shr += 0.15) { hsN = empaca(Math.round(shr * 100) / 100); if (hsN.length < hs.length) { hs = hsN; break; } }
@@ -659,6 +649,19 @@
       Object.keys(tras).forEach(function (k2) { if (tras[k2] === k && !hayPropia(k2)) poner(k2, p); });
       return true;
     }
+    /* reparte los pasos de una receta, desde el paso «start», en hojas llenas (cada hoja con los pasos que caben) */
+    function empacar(k, p, nv, sh, start) {
+          var de = start || 0, hs = [], base = prov.length;
+          do {
+            var q2 = nueva(k, 2, p); q2.de = de; q2.a = Math.min(nv, de + 1); q2.ult = q2.a >= nv; q2.sig = 'La clase siguiente'; q2.sh = sh;
+            while (q2.a < nv) { q2.a++; q2.ult = q2.a >= nv; if (!cabe(q2)) { q2.a--; q2.ult = q2.a >= nv; break; } }
+            if (q2.ult && q2.a - de > 1 && !cabe(q2)) { q2.a--; q2.ult = false; }   /* la práctica no cabe: el último paso va con ella a la hoja siguiente */
+            delete q2.sig; hs.push(q2); prov.push(q2); q2.num = prov.length; de = q2.a;
+          } while (de < nv);
+          prov.length = base; hs.forEach(function (x) { delete x.num; });
+          return hs;
+    }
+    function nvDe(k) { var Pk = pasos(k); return Pk.filter(function (x) { return x.etapa === 'clase' && !x.q; }).length - 1 + Pk.filter(function (x) { return x.etapa === 'vis' && !x.q; }).length; }
     function hayPropia(k2) { return pages.some(function (q) { return claveDe(q) === k2; }); }
     var modIni = {};   /* recetas sin hoja propia que abren su módulo (corte cuadrado en capas, flequillo de lado) */
     Object.keys(R).forEach(function (k) { if (R[k].modulo) modIni[R[k].modulo] = (modIni[R[k].modulo] || []).concat(k); });
@@ -689,6 +692,26 @@
       c1.junta = r2; c1.sh = 0;
       while (!cabe(c1) && c1.sh < 0.3) c1.sh = Math.round((c1.sh + 0.1) * 10) / 10;
       if (cabe(c1)) { out.splice(ji + 1, 1); r2.sh = c1.sh; } else { delete c1.junta; c1.sh = 0; }
+    }
+    /* 30-11-2026 (Fátima, su lámina de revista: el resultado arriba y debajo los pasos en la misma hoja): si la receta no cabe entera,
+       sus primeros pasos empiezan en la hoja de la clase (los que caben) y los demás se reparten de nuevo en hojas llenas */
+    if (Md) for (var jk = 0; jk < out.length - 1; jk++) {
+      var c3 = out[jk], r3 = out[jk + 1];
+      if (c3.tipo !== 'pe_clase' || c3.parte !== 1 || c3.junta || r3.tipo !== 'pe_clase' || r3.parte !== 2 || r3.rec !== c3.rec || !(r3.hojas >= 1) || r3.de) continue;
+      var nv3 = nvDe(c3.rec), kk = 0, j3 = Object.assign({}, r3, { de: 0, a: 0, ult: false, hoja: 1 }); delete j3.sh; c3.sh = 0;
+      while (kk < nv3) { j3.a = kk + 1; j3.ult = j3.a >= nv3; c3.junta = j3; if (!cabe(c3)) break; kk++; }
+      j3.a = kk; j3.ult = kk >= nv3;
+      if (kk < 2) { delete c3.junta; continue; }   /* menos de dos pasos: no compensa, la receta va entera en sus hojas */
+      var nr = 0; while (out[jk + 1 + nr] && out[jk + 1 + nr].tipo === 'pe_clase' && out[jk + 1 + nr].parte === 2 && out[jk + 1 + nr].rec === c3.rec) nr++;
+      var sigU = out[jk + nr].sig, p3 = { u: r3.u, n: r3.n }, hs3 = kk < nv3 ? empacar(c3.rec, p3, nv3, 0, kk) : [], hsM;
+      /* como en la receta entera: si la última hoja se queda con uno o dos pasos, sus imágenes se achican para ahorrar esa hoja */
+      for (var sr = 0.15; hs3.length && (hs3[hs3.length - 1].a - hs3[hs3.length - 1].de) <= 2 && sr <= 0.46; sr += 0.15) { hsM = empacar(c3.rec, p3, nv3, Math.round(sr * 100) / 100, kk); if (hsM.length < hs3.length) { hs3 = hsM; break; } }
+      /* una receta de una sola hoja solo se parte si la hoja que queda detrás no se queda medio vacía */
+      if (r3.hojas === 1 && hs3.length) { var ul = hs3[hs3.length - 1], hU = null; prov.push(ul); ul.num = prov.length; try { hU = Md.hueco(ul, { pages: prov, C: res.C }); } catch (eU) { hU = null; } prov.pop(); delete ul.num; if (hU && hU.libre > 90) { delete c3.junta; continue; } }
+      (hs3.length ? hs3[hs3.length - 1] : j3).sig = sigU;
+      if (hs3.length && !hs3[0].sh) hs3.forEach(function (x) { delete x.sh; });
+      var tot = 1 + hs3.length; j3.hojas = tot; hs3.forEach(function (x, i) { x.hoja = i + 2; x.hojas = tot; });
+      out.splice.apply(out, [jk + 1, nr].concat(hs3));
     }
     /* la hoja de la clase: si con la foto, las tres vistas y el reproductor no cabe, sus imágenes se achican (hasta un 50 %) */
     if (Md) out.forEach(function (q) { if (q.tipo === 'pe_clase' && q.parte === 1 && !q.junta) { q.sh = 0; while (q.sh < 0.5 && !cabe(q)) q.sh = Math.round((q.sh + 0.1) * 10) / 10; } });
@@ -935,6 +958,7 @@
     L.forEach(function (q) { var x = q.tipo === 'pe_clase' && R[q.rec] ? (q.parte === 2 ? q : q.junta) : null; if (x) pasosHoja(x).forEach(function (p) { var k = KEY_PASO(p); if (m[k] == null) m[k] = q.num; }); });
     PRIMERA.set(L, m); return m;
   }
+  var VISTA = { frente: 'De frente', lateral: 'De lado', nuca: 'Atrás', arriba: 'Desde arriba', cenit: 'Desde arriba' };
   function paginaClase(pg, C, modo, ctx) {
     /* 27-11-2026 (Fátima: «un corte es una clase»; sin hojas a medias): si la receta es corta y cabe, va en la misma hoja que su clase */
     if (pg.parte === 1 && pg.junta) {
@@ -953,9 +977,9 @@
       var texto = clase.slice(0, 1).map(function (p) { return p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto; }).join(' ');
       var ficha = r.k === 'corte' ? fichaCorte(P.E && P.E.R, T) : r.cer ? fichaTinte(r.cer, T) : '';
       /* 27-11-2026 (Fátima: «cómo queda de adelante, de atrás y de lado, de cada corte específico»): las tres vistas */
-      var sh = 1 - (pg.sh || 0), qd = fin.filter(function (p) { return p.e; }).slice(0, 3), hq = Math.round((alto ? (qd.length > 2 ? 46 : 50) : 32) * sh);
+      var sh = 1 - (pg.sh || 0), qd = fin.filter(function (p) { return p.e; }).slice(0, 3).sort(function (a, b) { var o = { frente: 0, lateral: 1, nuca: 2 }; return (o[a.e.vista] != null ? o[a.e.vista] : 3) - (o[b.e.vista] != null ? o[b.e.vista] : 3); }), hq = Math.round((alto ? (qd.length > 2 ? 46 : 50) : 32) * sh);
       var resul = qd.length ? '<div style="margin-top:3mm"><div style="font-weight:700;color:' + T.acc + ';margin:0 0 1.5mm">Cómo queda</div><div style="display:grid;grid-template-columns:repeat(' + (sh > 1.25 && qd.length > 2 ? 2 : qd.length) + ',minmax(0,1fr));gap:3mm">' +
-        qd.map(function (p, i) { var m = maniquí(p, pg.rec); return m ? '<div' + (sh > 1.25 && qd.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hq) + '<div style="font-size:.7em;margin-top:1mm">' + esc(p.t) + '</div></div>' : ''; }).join('') + '</div></div>' : '';
+        qd.map(function (p, i) { var m = maniquí(p, pg.rec); return m ? '<div' + (sh > 1.25 && qd.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hq) + '<div style="font-size:.74em;margin-top:1mm;text-align:center;letter-spacing:.06em;text-transform:uppercase;color:' + T.acc + ';font-weight:700">' + esc(VISTA[p.e.vista] || p.t) + '</div></div>' : ''; }).join('') + '</div></div>' : '';
       var esc0 = P.filter(function (p) { return p.e && p.e.anim; }), ver = '';
       if (web && esc0.length) {
         var portada = esc0[0] ? maniquí(esc0[0], pg.rec) : '';   /* 27-11-2026: la primera escena de la clase (las tres vistas de «Cómo queda» ya van arriba) */
@@ -971,9 +995,11 @@
           h1v.map(function (p, i) { var m = mini(p, pg.rec); return m ? '<div' + (sh > 1.25 && h1v.length === 3 && i === 2 ? ' style="grid-column:1 / -1;justify-self:center;width:calc(50% - 1.5mm)"' : '') + '>' + img(m, p.t, hc) + '<div style="font-size:.7em;margin-top:1mm">' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '</div></div>' : ''; }).join('') + '</div></div>';
       }
       var hF = Math.round((alto ? (ver ? 62 : 76) : 46) * sh);
+      /* 30-11-2026 (Fátima, su lámina de revista: resultado arriba de frente, de lado y de atrás, y debajo los pasos numerados con su imagen;
+         «mi imagen no es necesaria, que se entienda su animación»): el resultado o «Cómo se hace» abre la hoja; sin la foto de referencia */
       return H.cabecera(C, pg) + kick((pg.u && pg.u.t ? pg.u.t + ' · ' : '') + 'Clase') + H.h1(C, esc(r.n)) +
-        (f ? img(f.src, f.t, hF) : '') +
-        '<div style="font-size:.98em;line-height:1.55;margin-top:3mm">' + esc(texto) + '</div>' + ficha + resul + como + ver +
+        resul + como +
+        '<div style="font-size:.98em;line-height:1.55;margin-top:3mm">' + esc(texto) + '</div>' + ficha + ver +
         (web && r.k === 'corte' && practicasActivo(C) ? '<div data-practicas="1" data-clave="' + esc((C.titulo || '') + '|' + pg.rec) + '" data-titulo="' + esc(r.n) + '"></div>' : '') + H.folio(C, pg);   /* 16-11-2026: «Mis prácticas» (solo web) */
     }
     /* hoja 2: la receta paso a paso, la práctica y lo que viene después */
@@ -983,17 +1009,19 @@
     var corta = function (t) { t = String(t || ''); if (!largo) return t; var m = /^(.{40,220}?[.!?])(\s|$)/.exec(t); return m ? m[1] : t.slice(0, 220); };
     var PV = primeraVez(ctx);
     var Y1 = enHoja1(P), hm = Math.round((alto ? 30 : 22) * (1 - (pg.sh || 0)));
-    var lista = '<ol start="' + (de + 1) + '" style="margin:0;padding-left:6mm;font-size:' + (largo ? '.82em' : '.9em') + ';line-height:1.42">' + vis.map(function (p) {
-      var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto;
+    /* 30-11-2026 (Fátima, su lámina de revista): los pasos en dos columnas, cada uno con su número grande, su texto y, a la derecha,
+       la imagen de su propia escena del maniquí; se leen de arriba abajo, primero la columna de la izquierda */
+    var num = function (n) { return '<div style="font-size:1.9em;font-weight:800;line-height:1;color:' + T.acc + ';margin:0 0 1mm">' + n + '</div>'; };
+    var lista = '<div style="columns:2;column-gap:5mm;font-size:' + (largo ? '.8em' : '.86em') + ';line-height:1.4">' + vis.map(function (p, i) {
+      var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto, n = de + i + 1, tt = esc(String(p.t).replace(/^(Visualización|Clase) · /, ''));
+      var tarj = function (dentro) { return '<div style="break-inside:avoid;page-break-inside:avoid;margin:0 0 3mm;padding:0 0 3mm;border-bottom:.3mm solid ' + T.soft + '">' + dentro + '</div>'; };
       var n1 = PV && PV[KEY_PASO(p)];
-      if (n1 && n1 < pg.num) return '<li style="margin:0 0 1.6mm"><b>' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + ':</b> <i style="opacity:.8">igual que en la pág. ' + n1 + '.</i></li>';
-      /* 27-11-2026: el paso con la imagen de su propia escena (la del curso), a la izquierda; el texto, a la derecha */
+      if (n1 && n1 < pg.num) return tarj(num(n) + '<b>' + tt + ':</b> <i style="opacity:.8">igual que en la pág. ' + n1 + '.</i>');
       var m = p.e && !Y1[KEY_PASO(p)] ? mini(p, pg.rec) : '';
-      if (m) return '<li style="margin:0 0 2.4mm;break-inside:avoid"><div style="display:grid;grid-template-columns:' + Math.round(hm * 1.35) + 'mm minmax(0,1fr);gap:3mm;align-items:start">' +
-        '<div style="height:' + hm + 'mm;background:' + T.soft + ';border-radius:' + rad + 'px;overflow:hidden;display:flex;align-items:center;justify-content:center"><img src="' + m + '" alt="" style="display:block;max-width:100%;max-height:100%;object-fit:contain"></div>' +
-        '<div><b>' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '.</b> ' + esc(corta(tx)) + '</div></div></li>';
-      return '<li style="margin:0 0 1.6mm"><b>' + esc(String(p.t).replace(/^(Visualización|Clase) · /, '')) + '.</b> ' + esc(corta(tx)) + '</li>';
-    }).join('') + '</ol>';
+      if (m) return tarj('<div style="display:grid;grid-template-columns:minmax(0,1fr) ' + Math.round(hm * 1.25) + 'mm;gap:2.5mm;align-items:start"><div>' + num(n) + '<b>' + tt + '.</b> ' + esc(corta(tx)) + '</div>' +
+        '<div style="height:' + hm + 'mm;background:' + T.soft + ';border-radius:' + rad + 'px;overflow:hidden;display:flex;align-items:center;justify-content:center"><img src="' + m + '" alt="" style="display:block;max-width:100%;max-height:100%;object-fit:contain"></div></div>');
+      return tarj(num(n) + '<b>' + tt + '.</b> ' + esc(corta(tx)));
+    }).join('') + '</div>';
     if (pg.qs) qs = pg.qs.map(function (q) { return { q: q }; });   /* 16-11-2026: sin las preguntas que ya salieron en el libro */
     if (!ult) qs = [];
     var prac = qs.length ? caja(T, 'Práctica', '<ol style="margin:0;padding-left:5mm">' + qs.map(function (p) { return '<li style="margin:0 0 1mm">' + esc(p.q.e) + ' <i>(' + p.q.o.map(function (o, i) { return String.fromCharCode(97 + i) + ') ' + esc(o); }).join(' · ') + ')</i></li>'; }).join('') + '</ol><div style="margin-top:1mm;opacity:.8">Respuestas: ' + qs.map(function (p, i) { return (i + 1) + String.fromCharCode(97 + p.q.c); }).join(' · ') + '</div>') : '';
