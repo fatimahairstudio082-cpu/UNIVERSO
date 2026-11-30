@@ -63,10 +63,15 @@
   /* ─── descargas separadas: «Hotmart» (curso premium) y «Particular» (libro), cada una en su propia carpeta ─── */
   function slug(s) { return String(s || 'libro').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'libro'; }
   /* el ZIP del curso premium tal cual, con todo dentro de HOTMART-<título>/ */
-  function hotmart(ed) {
+  function hotmart(ed, D0, L0) {
     var CP = window.EU_CURSO_PREMIUM; if (!CP || !ed.res) return ed.aviso('Arma primero el libro.');
     if (!window.JSZip) return ed.aviso('La descarga necesita conexión la primera vez (JSZip).');
     var dir = 'HOTMART-' + slug(ed.res.C.titulo) + '/';
+    /* 30-11-2026: el paquete se arma ya dentro de HOTMART-…/ y con el curso de la vista previa si lo hay (antes se armaba,
+       se abría y se volvía a comprimir entero en memoria: con 300 hojas se caía la pestaña) */
+    if (CP.paquete.length >= 3) return CP.paquete(ed.res, function (t) { ed.aviso(t); }, { D: D0, raiz: dir, LIB: L0 }).then(function (r) {
+      ed.bajar(r.blob, 'HOTMART-' + slug(ed.res.C.titulo) + '.zip'); ed.aviso('Carpeta HOTMART descargada: ' + r.D.modulos.length + ' módulos y ' + r.nL + ' lecciones (curso/, hotmart/, libro/, láminas).');
+    }).catch(function (e) { ed.aviso(e.message || String(e)); });
     CP.paquete(ed.res, function (t) { ed.aviso(t); }).then(function (r) { return JSZip.loadAsync(r.blob).then(function (zi) {
       var z = new JSZip(), tareas = [];
       zi.forEach(function (ruta, f) { if (!f.dir) tareas.push(f.async('uint8array').then(function (b) { z.file(dir + ruta, b); })); });
@@ -119,7 +124,7 @@
     var seg = 0; (L.escenas || []).forEach(function (e) { var nl = (String(e.texto || '').length + String(e.sol || '').length) / 14.5; seg += e.anim && e.tipo !== 'pregunta' ? Math.max(8, nl * 1.4) + 0.7 : nl + 2; });
     return seg / 60;
   }
-  function resumenHotmart(ed, D, caja) {
+  function resumenHotmart(ed, D, caja, libros) {   /* libros(): los libros que la vista previa ya armó (30-11-2026) */
     var T = '#16223A', O = '#B08D57', tot = 0, nL = 0, nV = 0, nT = 0;
     /* 18-10-2026 (Fátima, «Horas + meses»): las horas son lo que dura ver el contenido; los meses del programa los escribe ella */
     var CPm = window.EU_CURSO_PREMIUM, libro = CPm && CPm.audioLibro ? CPm.audioLibro(ed.res) : 0, ofi = CPm && CPm.duracion ? CPm.duracion(ed.res, D).oficial : 0, hh = function (m) { return (m / 60).toFixed(1).replace('.', ',') + ' h'; };
@@ -144,13 +149,15 @@
       '<div style="font-size:12px;color:#555;margin-bottom:10px">Cada carpeta de <b>hotmart/</b> es un módulo y cada <b>.txt</b> una lección (título, descripción, página del libro y guion). 🎬 = lección en vídeo (se graba con <b>curso/index.html#grabar</b> y se sube con el mismo nombre M01-L02…). 📄 = lección de lectura. Los minutos son aproximados (la misma cuenta del certificado). Los límites de tamaño y duración de Hotmart consúltalos en su Central de Ayuda: aquí ves tus cifras para compararlas.</div>' +
       '<div style="display:flex;gap:8px;margin-bottom:12px"><button data-vp="peso" style="background:' + T + ';color:#fff;border:0;border-radius:8px;padding:8px 12px;font:600 13px system-ui;cursor:pointer">📦 Ver archivos y peso exacto</button><button data-vp="bajar" style="background:' + O + ';color:#fff;border:0;border-radius:8px;padding:8px 12px;font:600 13px system-ui;cursor:pointer">⬇ Descargar Carpeta HOTMART</button></div>' +
       '<div data-vp="archivos"></div><table style="border-collapse:collapse;width:100%">' + filas + '</table></div>';
-    caja.querySelector('[data-vp="bajar"]').onclick = function () { hotmart(ed); };
-    caja.querySelector('[data-vp="meses"]').onchange = function () { var m = Math.max(0, Math.round(+this.value || 0)); [ed.cfg, ed.res && ed.res.C && ed.res.C.cfg].forEach(function (c) { if (c) { c.acab = c.acab || {}; c.acab.meses = m; } }); resumenHotmart(ed, D, caja); };
+    caja.querySelector('[data-vp="bajar"]').onclick = function () { (libros ? libros() : Promise.resolve(null)).then(function (L) { hotmart(ed, D, L); }); };
+    caja.querySelector('[data-vp="meses"]').onchange = function () { var m = Math.max(0, Math.round(+this.value || 0)); [ed.cfg, ed.res && ed.res.C && ed.res.C.cfg].forEach(function (c) { if (c) { c.acab = c.acab || {}; c.acab.meses = m; } }); resumenHotmart(ed, D, caja, libros); };
     caja.querySelector('[data-vp="peso"]').onclick = function () {
       var CP = window.EU_CURSO_PREMIUM, zona = caja.querySelector('[data-vp="archivos"]'); if (!window.JSZip) return ed.aviso('Necesita conexión la primera vez (JSZip).');
       zona.innerHTML = '<div style="padding:8px;color:#555">Armando el paquete para medirlo…</div>';
-      CP.paquete(ed.res, function (t) { ed.aviso(t); }).then(function (r) {
-        return JSZip.loadAsync(r.blob).then(function (zi) {
+      (libros ? libros() : Promise.resolve(null)).then(function (L) { return CP.paquete(ed.res, function (t) { ed.aviso(t); }, { D: D, LIB: L }); }).then(function (r) {
+        /* 30-11-2026: el paquete trae el tamaño de cada archivo (r.tam): se mide sin abrir el ZIP (con 300 hojas se caía la pestaña) */
+        var abre = r.tam ? Promise.resolve({ forEach: function (fn) { Object.keys(r.tam).forEach(function (ruta) { fn(ruta, { dir: false, async: function () { return Promise.resolve({ length: r.tam[ruta] }); } }); }); } }) : JSZip.loadAsync(r.blob);
+        return abre.then(function (zi) {
           var grupos = {}, tareas = [];
           zi.forEach(function (ruta, f) { if (f.dir) return; tareas.push(f.async('uint8array').then(function (b) { var pa = ruta.split('/'); if (pa.length > 1 && /-premium$/.test(pa[0])) pa.shift(); var g = pa.length > 1 ? pa[0] + '/' : pa[0]; grupos[g] = grupos[g] || { n: 0, b: 0 }; grupos[g].n++; grupos[g].b += b.length; })); });
           return Promise.all(tareas).then(function () {
@@ -183,6 +190,8 @@
     /* asesor de precio (b6_asesor_precio.js, Fátima 10-10-2026): pestaña más, solo si el módulo está cargado */
     if (window.EU_ASESOR_PRECIO) PEST.push(['precio', '💰 Asesor de precio', 'Cuánto cobrar por el libro y por el curso, en Hotmart y en Instagram/Facebook, por país (orientativo).', null]);
     function curD() { if (!Dp) Dp = prepCurso(ed); return Dp; }
+    /* 30-11-2026: el paquete usa el libro imprimible y el interactivo que esta vista previa ya armó (el mismo archivo), sin armarlos otra vez */
+    function libros() { var g = function (k) { return cache[k] ? fetch(cache[k]).then(function (r) { return r.blob(); }).catch(function () { return null; }) : Promise.resolve(null); }; return Promise.all([g('pdf'), g('libro')]).then(function (b) { return b[0] && b[1] ? { print: b[0], web: b[1] } : null; }); }
     var botones = {}, actual = null;
     function abre(k) {
       actual = k;
@@ -191,7 +200,8 @@
       nota.textContent = P[2];
       if (k === 'hotmart' || k === 'precio') {
         fr.style.display = 'none'; caja.style.display = 'block'; caja.innerHTML = '<div style="color:#fff;padding:10px">Preparando el curso…</div>';
-        curD().then(function (D) { if (actual !== k) return; if (k === 'precio') window.EU_ASESOR_PRECIO.panel(ed, D, caja); else resumenHotmart(ed, D, caja); }).catch(function (e) { caja.innerHTML = '<div style="color:#fff;padding:10px">' + esc(e.message || e) + '</div>'; });
+        try { if (fr.contentWindow && fr.contentWindow.speechSynthesis) fr.contentWindow.speechSynthesis.cancel(); } catch (e) { } fr.src = 'about:blank';   /* 30-11-2026: la vista escondida se descarga (memoria para armar el paquete); al volver se recarga de su enlace */
+        curD().then(function (D) { if (actual !== k) return; if (k === 'precio') window.EU_ASESOR_PRECIO.panel(ed, D, caja); else resumenHotmart(ed, D, caja, libros); }).catch(function (e) { caja.innerHTML = '<div style="color:#fff;padding:10px">' + esc(e.message || e) + '</div>'; });
         return;
       }
       caja.style.display = 'none'; fr.style.display = 'block';

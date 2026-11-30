@@ -847,12 +847,12 @@
   function huellaW(s) { var h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } return s.length + ':' + (h1 >>> 0) + ':' + (h2 >>> 0); }
   function refAnim(a, ctx) {
     if (!WEB || !ctx || ctx.pages !== WEB.pages || !a) return a;
-    var j = JSON.stringify(a, redondea), h = huellaW(j), k = WEB.idx[h];
+    var j = JSON.stringify(a, window.EU_PESO ? EU_PESO.reemplazo : redondea), h = huellaW(j)   /* 30-11-2026: compacta (b6_peso.js) */, k = WEB.idx[h];
     if (k == null || WEB.list[k] !== j) { k = WEB.list.length; WEB.list.push(j); WEB.idx[h] = k; }
     return '@' + k;
   }
   var JS_CLASE = '<script>(function(){if(window.__rcLibro)return;window.__rcLibro=1;var act=null,V=null;' +
-    'function RCA(A){A.forEach(function(x){if(typeof x.a==="string"&&x.a.charAt(0)==="@")x.a=(window.RC_ANIMS||[])[+x.a.slice(1)]||null});return A.filter(function(x){return x.a})}' +
+    'function RCA(A){A.forEach(function(x){if(typeof x.a==="string"&&x.a.charAt(0)==="@")x.a=(window.RC_ANIMS||[])[+x.a.slice(1)]||null;if(x.a&&window.EU_DESEMPACA)EU_DESEMPACA(x.a)});return A.filter(function(x){return x.a})}' +
     'function voz(){if(!window.speechSynthesis)return null;var v=speechSynthesis.getVoices().filter(function(x){return/^es/i.test(x.lang)});return v.filter(function(x){return/google/i.test(x.name)&&/es-ES/i.test(x.lang)})[0]||v.filter(function(x){return/es-ES/i.test(x.lang)})[0]||v[0]||null}' +
     'var IM={};function fondo(k){if(!IM[k]&&window.DG_FONDOS&&DG_FONDOS[k]){IM[k]=new Image();IM[k].src=DG_FONDOS[k]}return IM[k]}' +
     'function para(){if(window.speechSynthesis)speechSynthesis.cancel();if(act)act.b.textContent="▶ Ver la clase · animación con voz";act=null}' +
@@ -1053,7 +1053,7 @@
       var web0 = WEB; WEB = modo === 'web' && res && res.pages ? { pages: res.pages, list: [], idx: {} } : null;
       var h, W = WEB;
       try { h = docP.apply(this, arguments); } finally { WEB = web0; }
-      if (W && W.list.length && typeof h === 'string') { var kb = h.lastIndexOf('</body>'), sc = '<script>window.RC_ANIMS=[' + W.list.join(',').replace(/<\//g, '<\\/') + '];<\/script>'; h = kb > 0 ? h.slice(0, kb) + sc + h.slice(kb) : h + sc; }
+      if (W && W.list.length && typeof h === 'string') { var kb = h.lastIndexOf('</body>'), sc = '<script>' + (window.EU_PESO ? EU_PESO.lector : '') + 'window.RC_ANIMS=[' + W.list.join(',').replace(/<\//g, '<\\/') + '];<\/script>'; h = kb > 0 ? h.slice(0, kb) + sc + h.slice(kb) : h + sc; }
       try { if (modo === 'web' && typeof h === 'string' && h.indexOf('data-practicas="1"') >= 0) { var k = h.lastIndexOf('</body>'); if (k > 0) h = h.slice(0, k) + '<script>(' + galeriaRuntime.toString() + ')();<\/script>' + h.slice(k); } } catch (e) { console.warn('Mis prácticas', e); }
       return h;
     };
