@@ -744,13 +744,29 @@
           }
           return null;
         };
+        /* 30-11-2026 (Fátima: «hojas medio vacías»): sin escena libre ni foto, la misma técnica de la unidad a mitad de una de sus
+           escenas (el momento del proceso, como ya hace la hoja de la técnica); cada momento una sola vez en el libro */
+        var LA = window.EU_PELU_LIBRO_ANIM, mitadYa = {};
+        var mitad = function (u) {
+          if (!LA || !LA.datos || !LA.foto) return null;
+          var NOI = LA.NO_IMPRESO || /^cb_receta$|_preparacion$|_cierre$/, tecs = LL.tecsDe(u);
+          for (var ti = 0; ti < tecs.length; ti++) {
+            var d = LA.datos(tecs[ti]); if (!d || !d.E || !d.E.escenas) continue;
+            for (var k = 0; k < d.E.escenas.length; k++) {
+              var e = d.E.escenas[k], cl = tecs[ti] + '|' + k; if (mitadYa[cl] || NOI.test(e.tipo || '') || /^cb_lam_|^foto/.test(e.tipo || '')) continue;
+              var src = LA.foto(tecs[ti], k, 640, 0.7); if (!src) continue;
+              mitadYa[cl] = 1; return { e: { tipo: e.tipo, t: e.t + ' · durante el proceso', texto: e.texto || '' }, src: src };
+            }
+          }
+          return null;
+        };
         out.forEach(function (q) {
           [q.v && q.v.items, q.items].forEach(function (a) { if (q.tipo !== 'vis' || !a) return; for (var i = a.length - 1; i >= 0; i--) if (GEN_V.test(String(a[i] && a[i].e || '').replace(/<[^>]+>/g, ''))) a.splice(i, 1); });
           if (q.fill2 && q.fill2.lin) { q.fill2 = Object.assign({}, q.fill2); delete q.fill2.lin; delete q.fill2.titL; }
           if (!LL || !LL.escenaDe || !LL.tecsDe || !q.u || /^(portada|contra|indice|creditos|glosario|solucion|bibliografia|pe_diagrama|pe_animada|pe_galeria|pe_salon|pe_escena)$/.test(q.tipo)) return;
           if (q.fill2 && (q.fill2.fig || (q.fill2.its && q.fill2.its.length))) return;
           var h = Md.hueco(q, res); if (!h || h.libre < 55) return;
-          var r = LL.escenaDe(q, res.C, 'hueco', LL.tecsDe(q.u), q.num || 0, 0) || fotoUnidad(q.u); if (!r) return;
+          var r = LL.escenaDe(q, res.C, 'hueco', LL.tecsDe(q.u), q.num || 0, 0) || fotoUnidad(q.u) || mitad(q.u); if (!r) return;
           var T = res.C.T, alto = Math.min(120, Math.floor(h.libre - 24)), antes = q.fill2;
           q.fill2 = Object.assign({}, antes && !antes.nada ? antes : {}, { fig: '<div data-escena="' + String(r.e.tipo).replace(/"/g, '') + '" style="height:100%;width:100%;display:flex;flex-direction:column;align-items:center">' +
             '<img src="' + r.src + '" alt="" style="flex:1 1 auto;min-height:0;max-width:100%;object-fit:contain;display:block;border-radius:' + Math.min(T.r || 4, 6) + 'px">' +
