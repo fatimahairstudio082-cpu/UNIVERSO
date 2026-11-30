@@ -54,7 +54,7 @@
         var cx = [].slice.call(arguments, 3).filter(function (x) { return x && typeof x === 'object'; })[0] || {};
         var us = (cx.unidades || []).map(function (u) { return String(u.t || ''); }).filter(Boolean);
         if (us.length) {
-          var i0 = h.indexOf('>', h.indexOf('justify-content:flex-end')) + 1, top = '<div style="margin-bottom:auto;display:flex;flex-direction:column;gap:5mm">' +
+          var i0 = h.indexOf('>', h.indexOf('justify-content:flex-end')) + 1, top = '<div style="margin:auto 0;display:flex;flex-direction:column;gap:5mm">' +
             '<div style="display:flex;gap:5mm;align-items:center">' + (FOTO_PRES ? '<img src="' + FOTO_PRES + '" alt="" style="width:26mm;height:26mm;border-radius:50%;object-fit:cover;object-position:30% 20%;border:0.6mm solid ' + ORO + ';flex:none">' : '') +
             '<div><div style="font-size:.75em;letter-spacing:.2em;text-transform:uppercase;color:' + ORO + ';font-weight:700">Lo que vas a aprender</div>' +
             (C.cfg && C.cfg.autor ? '<div style="margin-top:1.5mm;font-size:.9em;opacity:.85">' + String(C.cfg.autor).replace(/</g, '&lt;') + '</div>' : '') + '</div></div>' +
