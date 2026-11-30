@@ -2255,10 +2255,14 @@
     return E;
   }
   /* Fotograma final de una escena (JPEG) para el libro impreso. */
+  /* 30-11-2026 (Fátima: «el texto encima de la cabeza del maniquí no deja ver; el maniquí limpio y el texto abajo»): en las imágenes
+     fijas (libro, PDF, EPUB, tutor, pizarra) no se pintan los rótulos de texto ni su franja; el título y la explicación van debajo,
+     en la hoja. El curso y Guías 3D (animación con pinta) no cambian. */
+  function limpio(A) { var B = {}; for (var k in A) B[k] = A[k]; B.tr = (A.tr || []).filter(function (T) { return T.k !== 'e'; }); delete B.banda; return B; }
   function foto(e, w, cal, prog) {   /* prog (opcional, 0–1): fotograma a mitad de la escena; por defecto el final */
     var im = LIENZO[e.vista]; if (!im || !e.anim) return '';
     var c = e.anim.crop, h = Math.round(w * c[3] / c[2]), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    pinta(cv.getContext('2d'), e.anim, im, 0, 0, w, h, prog == null ? 1 : prog);
+    pinta(cv.getContext('2d'), limpio(e.anim), im, 0, 0, w, h, prog == null ? 1 : prog);
     return cv.toDataURL('image/jpeg', cal || 0.8);
   }
   /* 16-11-2026 (Fátima: «cómo queda cada corte»; eligió «las dos»): dos escenas en una sola imagen, una al lado de la otra y a la
@@ -2268,7 +2272,7 @@
     h = h || 420; var gap = 14, ws = L.map(function (e) { var c = e.anim.crop; return Math.round(h * c[2] / c[3]); });
     var cv = document.createElement('canvas'); cv.width = ws.reduce(function (s, w) { return s + w; }, 0) + gap * (L.length - 1); cv.height = h;
     var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, h);
-    var x = 0; L.forEach(function (e, i) { pinta(ctx, e.anim, LIENZO[e.vista], x, 0, ws[i], h, 1); x += ws[i] + gap; });
+    var x = 0; L.forEach(function (e, i) { pinta(ctx, limpio(e.anim), LIENZO[e.vista], x, 0, ws[i], h, 1); x += ws[i] + gap; });
     return cv.toDataURL('image/jpeg', cal || 0.8);
   }
 
