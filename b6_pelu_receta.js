@@ -706,6 +706,8 @@
       var sigU = out[jk + nr].sig, p3 = { u: r3.u, n: r3.n }, hs3 = kk < nv3 ? empacar(c3.rec, p3, nv3, 0, kk) : [], hsM;
       /* como en la receta entera: si la última hoja se queda con uno o dos pasos, sus imágenes se achican para ahorrar esa hoja */
       for (var sr = 0.15; hs3.length && (hs3[hs3.length - 1].a - hs3[hs3.length - 1].de) <= 2 && sr <= 0.46; sr += 0.15) { hsM = empacar(c3.rec, p3, nv3, Math.round(sr * 100) / 100, kk); if (hsM.length < hs3.length) { hs3 = hsM; break; } }
+      /* una receta de una sola hoja solo se parte si la hoja que queda detrás no se queda medio vacía */
+      if (r3.hojas === 1 && hs3.length) { var ul = hs3[hs3.length - 1], hU = null; prov.push(ul); ul.num = prov.length; try { hU = Md.hueco(ul, { pages: prov, C: res.C }); } catch (eU) { hU = null; } prov.pop(); delete ul.num; if (hU && hU.libre > 90) { delete c3.junta; continue; } }
       (hs3.length ? hs3[hs3.length - 1] : j3).sig = sigU;
       if (hs3.length && !hs3[0].sh) hs3.forEach(function (x) { delete x.sh; });
       var tot = 1 + hs3.length; j3.hojas = tot; hs3.forEach(function (x, i) { x.hoja = i + 2; x.hojas = tot; });
