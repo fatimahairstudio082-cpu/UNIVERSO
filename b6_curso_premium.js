@@ -174,6 +174,7 @@
   /* ─── 2 · reproductor (se serializa dentro de curso/index.html; no usar la etiqueta de cierre de script) ─── */
   function REPRODUCTOR() {
     var D = window.CURSO, T = D.T, $ = function (s) { return document.querySelector(s); }, cv = $('#cv'), x = cv.getContext('2d');
+    if (window.EU_DESEMPACA && D.anim) EU_DESEMPACA(D.anim);   /* 30-11-2026: animaciones compactas (b6_peso.js) */
     var ST; try { ST = JSON.parse(localStorage.getItem(D.clave) || '{}'); } catch (e) { ST = {}; }
     ST.vistas = ST.vistas || {}; ST.tests = ST.tests || {};
     function guarda() { try { localStorage.setItem(D.clave, JSON.stringify(ST)); } catch (e) { } }
@@ -567,7 +568,7 @@
       '<div id="autora" style="display:none;flex-direction:column;gap:8px"><div class="bar"><button id="grabV">⏺ Grabar vídeo de la lección</button><button id="grabA">🎙 Grabar audio</button><button id="grabT">⏺ Grabar todos los vídeos</button></div>' +
       '<small>Para grabar con la voz «Google español», usa Chrome de escritorio y comparte «Esta pestaña» con su audio. Los vídeos salen en MP4 si el navegador lo permite (si no, WebM) y el audio en M4A o WebM.</small></div>' +
       '<p><b>Descargas</b> · <a href="../libro/libro-imprimible.html" target="_blank">Libro para imprimir o guardar en PDF</a> · <a href="../libro/libro-interactivo.html" target="_blank">Libro interactivo</a> · <a href="../laminas/" target="_blank">Láminas</a> · <a href="../guion-voz.txt" target="_blank">Guion de voz</a></p></div>' +
-      '<div id="zonaTest" style="display:none"></div></main></div><button id="cerrarMenu" class="cta" style="position:fixed;top:10px;right:10px;z-index:21">✕ Cerrar</button><script>(' + REPRODUCTOR.toString() + ')();<\/script>' + (D.galeria ? '<script>' + String(D.galeria).replace(/<\/script/gi, '<\\/script') + '<\/script>' : '') + '</body></html>';   /* 16-11-2026: «Mis prácticas» (Peluquería) */
+      '<div id="zonaTest" style="display:none"></div></main></div><button id="cerrarMenu" class="cta" style="position:fixed;top:10px;right:10px;z-index:21">✕ Cerrar</button><script>' + (window.EU_PESO ? EU_PESO.lector : '') + '(' + REPRODUCTOR.toString() + ')();<\/script>' + (D.galeria ? '<script>' + String(D.galeria).replace(/<\/script/gi, '<\\/script') + '<\/script>' : '') + '</body></html>';   /* 16-11-2026: «Mis prácticas» (Peluquería) */
   }
 
   /* 18-10-2026 (Fátima: «cuenta el audio de todo el libro y del curso, son veintipico módulos»): duración total en minutos =
@@ -637,7 +638,9 @@
     var vistas = {}, alias = {};
     Object.keys(D.anim).forEach(function (k) {
       var A = D.anim[k]; if (!A || typeof A !== 'object') return;
-      (A.tr || []).forEach(function (T) { if (!T) return; sinDecimales(T.p); if (T.f && T.f.length && typeof T.f[0] === 'object') T.f.forEach(sinDecimales); });
+      /* 30-11-2026 (b6_peso.js): copia compacta (tiempos con 4 decimales, coordenadas en texto corto a medio píxel); el reproductor la lee con EU_DESEMPACA */
+      if (window.EU_PESO) D.anim[k] = A = EU_PESO.empaca(A);
+      else (A.tr || []).forEach(function (T) { if (!T) return; sinDecimales(T.p); if (T.f && T.f.length && typeof T.f[0] === 'object') T.f.forEach(sinDecimales); });
       var j = JSON.stringify(A), h = huella(j), o = vistas[h];
       if (o && JSON.stringify(D.anim[o]) === j) { alias[k] = o; delete D.anim[k]; } else if (!o) vistas[h] = k;
     });
@@ -666,19 +669,25 @@
       }); });
     }, Promise.resolve());
   }
-  function paquete(res, aviso) {
-    var VIDEOS = {};
+  /* opc (30-11-2026): D = curso ya preparado por la vista previa (no se prepara dos veces: memoria); raiz = carpeta que envuelve todo el ZIP (HOTMART-…/) */
+  var ORIGS = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function paquete(res, aviso, opc) {
+    var VIDEOS = {}; opc = opc || {};
     if (!window.JSZip) return Promise.reject(new Error('El curso premium necesita conexión la primera vez (JSZip).'));
-    var ED = window.EU_EDITORIAL, D = construir(res);
+    var ED = window.EU_EDITORIAL, D = opc.D || construir(res);
     if (!D.modulos.length) return Promise.reject(new Error('Este libro no tiene unidades para el curso.'));
+    /* 30-11-2026 (con 300 hojas se caía la pestaña): el libro imprimible y el interactivo se arman primero y pasan a Blob,
+       fuera de la memoria de trabajo, antes de cargar el curso; son los mismos archivos de siempre */
+    aviso('Curso premium: armando el libro…');
+    var LIB = opc.LIB && opc.LIB.print && opc.LIB.web ? opc.LIB : { print: new Blob([ED.documento(res, 'print')], { type: 'text/html' }) }; if (!LIB.web) LIB.web = new Blob([ED.documento(res, 'web')], { type: 'text/html' });   /* opc.LIB: los que ya armó la vista previa */
     aviso('Curso premium: preparando dibujos…');
-    return (window.EU_CURSO_ANIM ? EU_CURSO_ANIM.enriquecer(D, res, aviso) : Promise.resolve(D)).then(function () {
+    return (opc.D ? Promise.resolve(D) : (window.EU_CURSO_ANIM ? EU_CURSO_ANIM.enriquecer(D, res, aviso) : Promise.resolve(D)).then(function () {
       return imagenes(D, function (f) { aviso('Curso premium: dibujos ' + Math.round(f * 100) + ' %'); });
-    }).then(function () {
+    })).then(function () {
       /* Fátima, 15-10-2026 (carpeta para Hotmart demasiado pesada): las láminas/ guardan los dibujos originales y el curso
          lleva copias a tamaño de pantalla (JPEG ≤ 960 px, calidad 0,72); nada se quita */
       aviso('Curso premium: optimizando dibujos…');
-      ORIG = Object.assign({}, D.img);
+      ORIG = (ORIGS && ORIGS.get(D)) || Object.assign({}, D.img); if (ORIGS) ORIGS.set(D, ORIG);   /* si el curso ya pasó por aquí, las láminas siguen saliendo de los originales */
       return aligerar(D);
     }).then(function () {
       /* Fátima, 17-10-2026: su vídeo de presentación optimizado (referencias/curso/<mp4>, 720p, ~1 MB) va dentro de curso/ si una lección lo pide */
@@ -687,18 +696,31 @@
       return Promise.all(mp4s.map(function (mp4) { return fetch('./referencias/curso/' + mp4).then(function (r) { return r.ok ? r.blob() : null; }).then(function (b) { if (b) VIDEOS[mp4] = b; }).catch(function () { }); }));
     }).then(function () {
       var z = new JSZip(), base = slug(D.titulo) + '-premium/';
+      /* 30-11-2026 (Fátima: «la función de quitar el peso no funciona bien»): el tamaño de cada archivo se anota al guardarlo,
+         así la vista previa no tiene que abrir todo el ZIP para medirlo (con 300 hojas se caía la pestaña) */
+      var tam = {}, zf = z.file, u8 = function (s) { var n = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); n += c < 128 ? 1 : c < 2048 ? 2 : c >= 0xD800 && c < 0xDC00 ? (i++, 4) : 3; } return n; };
+      /* y los textos grandes (curso, libro) pasan a Blob nada más hacerse: salen de la memoria de trabajo (con 300 hojas se caía al armar el libro interactivo) */
+      z.file = function (n, d, o) {
+        if (typeof n === 'string' && opc.raiz) n = opc.raiz + n;
+        if (typeof n === 'string' && d != null) { tam[n] = typeof d === 'string' ? (o && o.base64 ? Math.floor(d.length * 3 / 4) : u8(d)) : d.size || d.byteLength || d.length || 0; if (typeof d === 'string' && d.length > 1e6 && !(o && o.base64)) d = new Blob([d]); }
+        return zf.call(z, n, d, o);
+      };
       Object.keys(VIDEOS).forEach(function (n) { z.file(base + 'curso/' + n, VIDEOS[n]); });
       /* index.html autónomo: datos y animaciones dentro (abierto desde el gestor de archivos del móvil, los <script src> sueltos no cargan) */
       unaVez(D);   /* 27-11-2026: cada animación una sola vez */
       var du0 = duracion(res, D); D.minTotal = du0.total; D.horasOficiales = du0.oficial;   /* certificado = duración total, u oficial si la hay (18-10-2026) */
       var datosIn = '<script>window.CURSO=' + JSON.stringify(D).replace(/<\//g, '<\\/') + ';<\/script>';
       var animIn = D.anim && window.EU_CURSO_ANIM ? '<script>' + EU_CURSO_ANIM.js().replace(/<\//g, '<\\/') + '<\/script>' : '';
-      z.file(base + 'curso/index.html', cursoHTML(D).replace('<script src="datos.js"></script>', function () { return datosIn; }).replace('<script src="anim.js"></script>', function () { return animIn; }));
+      /* 30-11-2026: index.html se arma por trozos en un Blob (antes, tres copias del texto entero: con 300 hojas, sin memoria) */
+      var tplC = cursoHTML(D), pD = '<script src="datos.js"></script>', pA = '<script src="anim.js"></script>', kD = tplC.indexOf(pD), kA = tplC.indexOf(pA);
+      if (kD >= 0 && kA > kD) z.file(base + 'curso/index.html', new Blob([tplC.slice(0, kD), datosIn, tplC.slice(kD + pD.length, kA), animIn, tplC.slice(kA + pA.length)], { type: 'text/html' }));
+      else z.file(base + 'curso/index.html', tplC.replace(pD, function () { return datosIn; }).replace(pA, function () { return animIn; }));
+      datosIn = tplC = null;
       if (D.anim && window.EU_CURSO_ANIM) z.file(base + 'curso/anim.js', EU_CURSO_ANIM.js());
       /* datos.js era una copia exacta de lo que ya va dentro de index.html (25–40 MB repetidos): solo si se pide */
       if (window.EU_CURSO_DATOS_SUELTO) z.file(base + 'curso/datos.js', 'window.CURSO=' + JSON.stringify(D).replace(/<\//g, '<\\/') + ';');
-      z.file(base + 'libro/libro-imprimible.html', ED.documento(res, 'print'));
-      z.file(base + 'libro/libro-interactivo.html', ED.documento(res, 'web'));
+      z.file(base + 'libro/libro-imprimible.html', LIB.print);
+      z.file(base + 'libro/libro-interactivo.html', LIB.web);
       var li = [];
       Object.keys(D.img).forEach(function (id) {
         var s = ORIG[id] || D.img[id], m = window.EU_MODELOS.modelo(id), nom = slug(m ? m.n : id).slice(0, 60);
@@ -718,7 +740,7 @@
         '5. hotmart/ — módulos y lecciones listos para subir. Los vídeos y audios se graban abriendo curso/index.html#grabar (botones «Grabar»; el alumno no los ve).\n' +
         '6. Vídeo de presentación: si guardas tu vídeo como presentacion.mp4 dentro de curso/, sale en la lección «Bienvenida · Presentación». Súbelo también como primera clase en Hotmart.\n');
       aviso('Curso premium: comprimiendo…');
-      return z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }).then(function (b) { return { blob: b, nombre: slug(D.titulo) + '-curso-premium.zip', D: D, nL: nL, nV: nV }; });
+      return z.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } }).then(function (b) { return { blob: b, nombre: slug(D.titulo) + '-curso-premium.zip', D: D, nL: nL, nV: nV, tam: tam }; });
     });
   }
 
