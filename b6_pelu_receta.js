@@ -655,9 +655,10 @@
      receta, Cómo queda y cierre), en el libro y en el curso. Sin repetir: una huella con la numeración, la forma, el flequillo, la guía
      y el cabello; ninguna igual a un corte del catálogo ni a otra variante. Cada nivel la suya: Principiante (todo a 0°, en horizontal,
      a la línea de la guía) en «Cortes básicos»; Intermedio (con elevación) en «En V y en U», «En capas» y «Flequillos»; Avanzado y
-     Profesional también liso extremo, desgrafilado, coronilla, guía mixta y emparejado hacia atrás en «Laboratorio». Las hojas que
-     se eligen deciden cuántas: cada variante ocupa hojas de relleno de su unidad (actividades, apuntes, láminas, hojas visuales, «En el
-     salón» de más y diagramas de variantes de técnica), nunca las de otra unidad; todos los cortes del catálogo siguen entrando.
+     Profesional también liso extremo, desgrafilado, coronilla, guía mixta y emparejado hacia atrás en «Laboratorio». Cuántas: 1 por cada 10 hojas
+     pedidas, hasta las que tenga el nivel (Fátima: «a medida que agregue más hojas, tiene que variar»); cada una es una clase completa y
+     primero ocupan hojas de relleno de su unidad (actividades, apuntes, láminas, hojas visuales, «En el salón» de más y diagramas de variantes
+     de técnica) y, si no queda, el libro crece; todos los cortes del catálogo siguen entrando.
      cfg.acab.variantes = 'no' las apaga. ─────────── */
   var V_FORMA = { recta: 'Recto (cuadrado)', redondeada: 'Redondeado', semirredondo: 'Semirredondo', u: 'En U', semi_u: 'En semi-U', v: 'En V', semi_v: 'En semi-V',
     a: 'En A (V invertida)', diag_delante: 'Diagonal hacia delante', diag_atras: 'Diagonal hacia atrás' };
@@ -824,6 +825,12 @@
       var REL = { apuntes: 1, esc_lamina: 2, actividad: 3, vis: 4, pe_salon: 5, pe_diagrama: 6 };
       if (((cfg.acab || {}).variantes) !== 'no' && DGv && DGv.libre && DGv.construirYa) {
         var fCat = firmasCatalogo(), fVis = {}, fuera = [];
+        /* 1-12-2026 (Fátima: «a medida que agregue más hojas, tiene que variar; según las hojas y el nivel, sin tabla fija»):
+           cuántas variantes entran sale de las hojas pedidas, 1 por cada 10 (100 → 10, 300 → 30, 1000 → 100), hasta las que tenga
+           el nivel; se reparten entre las unidades de corte del libro en proporción a las que tiene cada una */
+        var pedidas = +cfg.paginas || +cfg.pags || 0, totalV = Math.max(0, Math.floor(pedidas / 10)), cupo = {}, nCand = {}, sumC = 0;
+        (res.unidades || []).forEach(function (u) { if (u && /^pe_u_c_/.test(u.id || '') && !nCand[u.id]) { nCand[u.id] = candidatos(u.id, nivL).length; sumC += nCand[u.id]; } });
+        Object.keys(nCand).forEach(function (id) { cupo[id] = sumC ? Math.min(nCand[id], Math.round(totalV * nCand[id] / sumC)) : 0; });
         (res.unidades || []).forEach(function (u) {
           if (!u || !/^pe_u_c_/.test(u.id || '')) return;
           var pos = -1, ref = null, rel = [], visto1 = {};
@@ -834,11 +841,12 @@
             if (t === 'pe_diagrama' && !(q.dg && q.dg.k === 'var')) return;   /* solo los diagramas de variantes de técnica */
             rel.push(q);
           });
-          if (!ref || pos < 0 || !rel.length) return;
+          if (!ref || pos < 0) return;
           rel.sort(function (a, b) { return REL[a.tipo] - REL[b.tipo]; });
           var cand = candidatos(u.id, nivL); if (!cand.length) return;
           var catLecs = ((CO2 && CO2.lista && CO2.lista(u.id.slice(7))) || []).map(function (c) { return '__' + c.id; }).reverse(), prevLec = null, libres = rel.length;
-          for (var ci = 0; ci < cand.length && libres > 0; ci++) {
+          var dentro = 0;
+          for (var ci = 0; ci < cand.length && dentro < (cupo[u.id] || 0); ci++) {
             var o = Object.assign({}, cand[ci].o), R0 = null; try { R0 = DGv.libre(o); } catch (eL) { R0 = null; } if (!R0) continue;
             var fv = firmaV(R0); if (fCat[fv] || fVis[fv]) continue;
             var k = claveV(fv);
@@ -846,10 +854,10 @@
             if (hecho[k] || !pasos(k).length) continue;
             var pv = prov.length, out0 = out; out = []; poner(k, ref); var nuevas = out; out = out0;
             var coste = nuevas.length + (cierreOn ? 1 : 0);
-            if (!nuevas.length || coste > libres) { delete hecho[k]; prov.length = pv; break; }   /* no cabe: la unidad no lleva más */
+            if (!nuevas.length) { delete hecho[k]; prov.length = pv; continue; }
             fVis[fv] = 1; out.splice.apply(out, [pos + 1, 0].concat(nuevas)); pos += nuevas.length; libres -= coste;
-            for (var x = 0; x < coste; x++) { var q0 = rel.shift(); fuera.push(q0); if (q0.num != null) quitadas[q0.num] = 1; }
-            R[k].varMod = u.id; R[k].tras = (prevLec ? [prevLec] : []).concat(catLecs); prevLec = R[k].lec; varLib.push(k);
+            for (var x = 0; x < coste && rel.length; x++) { var q0 = rel.shift(); fuera.push(q0); if (q0.num != null) quitadas[q0.num] = 1; }   /* primero ocupan el relleno de su unidad; si no queda, el libro crece */
+            R[k].varMod = u.id; R[k].tras = (prevLec ? [prevLec] : []).concat(catLecs); prevLec = R[k].lec; varLib.push(k); dentro++;
           }
         });
         if (fuera.length) out = out.filter(function (q) { return fuera.indexOf(q) < 0; });
@@ -1144,7 +1152,17 @@
   /* (25-11-2026, Fátima aprobó «remitir a la primera vez») un paso que ya salió entero en una receta anterior del libro se nombra
      y remite a esa página, en lugar de repetir el mismo texto; la primera vez va siempre entero */
   var KP = new WeakMap();   /* 1-12-2026: la clave de cada paso se calcula una vez (se pedía miles de veces al medir) */
-  var KEY_PASO = function (p) { var k = KP.get(p); if (k != null) return k; var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto; k = String(p.t).replace(/^(Visualización|Clase) · /, '').toLowerCase() + '|' + String(tx || '').replace(/\s+/g, ' ').trim().toLowerCase(); KP.set(p, k); return k; };
+  var KEY_PASO = function (p) { var k = KP.get(p); if (k != null) return k; var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto; k = String(p.t).replace(/^(Visualización|Clase) · /, '').toLowerCase() + '|' + String(tx || '').replace(/\s+/g, ' ').trim().toLowerCase() + '|' + dibujoDe(p); KP.set(p, k); return k; };
+  /* 1-12-2026 (Fátima: «la variante cambia; cada corte específico es una clase y cada clase sale completa»): un paso solo remite
+     a «igual que en la pág. N» si también su dibujo es el mismo (el lavado, el seccionado); si el dibujo cambia (la forma, la
+     elevación, el flequillo de ese corte), el paso sale entero con su imagen */
+  var DIB = new WeakMap();
+  function dibujoDe(p) {
+    var a = p && p.e && p.e.anim; if (!a || typeof a !== 'object') return '';
+    var h = DIB.get(a); if (h != null) return h;
+    try { h = huellaW(JSON.stringify(a.tr || a)); } catch (e) { h = ''; }
+    DIB.set(a, h); return h;
+  }
   function pasosHoja(pg) {
     var P = pasos(pg.rec), clase = P.filter(function (p) { return p.etapa === 'clase' && !p.q; }), vis = P.filter(function (p) { return p.etapa === 'vis' && !p.q; });
     vis = clase.slice(1).concat(vis); return pg.a != null ? vis.slice(pg.de || 0, pg.a) : vis;
