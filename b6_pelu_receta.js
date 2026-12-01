@@ -714,6 +714,27 @@
       }
       out.push(p);
     });
+    /* 1-12-2026 (Fátima: «las animaciones de Guías 3D, las pollinas, todo lo que hicimos no se ve en los libros»; «un corte = una clase,
+       sin límite de hojas»): cada corte de la Biblioteca de Guías 3D de una unidad de cortes que lleva el libro tiene su clase. Los que
+       no tenían hoja propia (pe_guia3d: la unidad no tenía hueco) se quedaban fuera; ahora entran detrás de la última clase de su unidad,
+       en el orden del catálogo, con su receta (y su cierre). Las unidades, los niveles y los demás cortes no cambian. */
+    try {
+      var CO = window.EU_CORTES;
+      if (CO && CO.lista) (res.unidades || []).forEach(function (u) {
+        if (!u || !/^pe_u_c_/.test(u.id || '')) return;
+        var lst = CO.lista(u.id.slice(7)) || [], pos = -1, ref = null;
+        out.forEach(function (q, i) { if (q.u && q.u.id === u.id) { if (!ref) ref = q; if (q.tipo === 'pe_clase') pos = i; } });
+        if (!ref) return;
+        if (pos < 0) out.forEach(function (q, i) { if (pos < 0 && q.u && q.u.id === u.id && q.tipo === 'tutor') pos = i - 1; });
+        if (pos < 0) return;
+        lst.forEach(function (c) {
+          var k = Object.keys(R).filter(function (x) { return R[x].k === 'corte' && R[x].lec === '__' + c.id; })[0];
+          if (!k || hecho[k] || !pasos(k).length) return;
+          var out0 = out; out = []; poner(k, ref); var nuevas = out; out = out0;
+          if (nuevas.length) { out.splice.apply(out, [pos + 1, 0].concat(nuevas)); pos += nuevas.length; }
+        });
+      });
+    } catch (eF) { console.warn('pelu receta · cortes sin hoja', eF); }
     prov.forEach(function (q) { delete q.num; });
     if (!Object.keys(hecho).length) { if (Md) Md.fin(); sinRepetir(res.pages); return res; }
     /* una foto distinta por clase, en el orden del libro, la misma que la lección del curso cuando no se repite */
