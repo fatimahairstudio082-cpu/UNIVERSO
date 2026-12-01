@@ -53,13 +53,23 @@
   });
 
   /* medidor propio: el hueco termina donde empieza lo que va fijo abajo (bocadillo del guía, sello…) */
+  var MEDL = {}, nMedl = 0;
   function medidor(C) {
     var W = C.papel.w * MM, host = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-30000px;top:0;width:' + W + 'px;visibility:hidden;pointer-events:none;contain:layout style paint';
     document.body.appendChild(host);
     return {
       libre: function (p, res) {
-        host.innerHTML = ED.paginaHTML(p, C, 'print', res); var el = host.firstChild; if (!el || !el.getBoundingClientRect) return 0;
+        /* 1-12-2026: la misma hoja (sin contar el folio) da la misma medida; se recuerda en la sesión (clave de EU_ECOM.claveHoja) */
+        var html = ED.paginaHTML(p, C, 'print', res), EC = window.EU_ECOM, k = EC && EC.claveHoja ? W + '|' + C.papel.h + '|' + EC.letrasCargadas() + '|' + EC.claveHoja(html) : '';
+        if (k && MEDL[k] != null) return MEDL[k];
+        var v = libre0(html); if (k) { if (++nMedl > 60000) { MEDL = {}; nMedl = 0; } MEDL[k] = v; }
+        return v;
+      },
+      fin: function () { host.remove(); }
+    };
+    function libre0(html) {
+        host.innerHTML = html; var el = host.firstChild; if (!el || !el.getBoundingClientRect) return 0;
         var r = el.getBoundingClientRect(), fondo = 16 * MM, techo = r.height - 20 * MM;
         var mete = function (nn) {
           for (var i = 0; i < nn.children.length; i++) {
@@ -74,9 +84,7 @@
         };
         mete(el);
         return (techo - fondo) / MM;
-      },
-      fin: function () { host.remove(); }
-    };
+    }
   }
 
   function llenar(res) {

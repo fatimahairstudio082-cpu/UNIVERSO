@@ -198,6 +198,49 @@
     return '<div data-fill="1" style="margin-top:3mm">' + out + '</div>';
   }
   ED.registrar({ post: function (h, pg, C, modo) { if (!pg.fill) return h; try { var b = bloque(pg, C, modo), i = h.lastIndexOf('<div style="position:absolute;bottom:8mm'); return i > 0 ? h.slice(0, i) + b + h.slice(i) : h + b; } catch (e) { return h; } } });
+  /* 1-12-2026 (Fátima: «el Editorial se queda congelado»): cada hoja medida se recuerda en la sesión. La medida depende solo del
+     dibujo de la hoja, del papel y de las letras ya cargadas; el folio (número de página y título, abajo, fuera del texto) no cambia
+     dónde termina el contenido, así que se quita de la clave. Si la hoja es la misma, la medida es la misma: no se vuelve a medir. */
+  var MEDC = {}, nMedc = 0, PIE = '<div style="position:absolute;bottom:8mm;';
+  /* huella de la hoja en un solo recorrido: sin el número de la hoja (data-n) ni el folio; las imágenes incrustadas (data:…) se
+     resumen por su largo y una muestra de sus letras (recorrerlas enteras en cada medida costaba más que medir) */
+  function claveHoja(html) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57, n = 0;
+    var mezcla = function (s, de, a, paso) { for (var i = de; i < a; i += paso) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } n += a - de; };
+    /* los ids de los filtros 3D (eu3d + contador) cambian en cada armado y no cambian el dibujo */
+    var texto = function (de, a) { var t = html.slice(de, a); if (t.indexOf('eu3d') >= 0) t = t.replace(/eu3d\d+/g, 'eu3d'); mezcla(t, 0, t.length, 1); };
+    var ini = html.indexOf(' style='), fin = html.length, pie = html.lastIndexOf(PIE);
+    if (ini < 0 || ini > 80) ini = 0;
+    if (pie > 0) { var cierra = html.indexOf('</div>', pie); if (cierra > 0 && html.slice(pie + 5, cierra).indexOf('<div') < 0) { texto(cierra + 6, fin); fin = pie; } }
+    for (var pos = ini; pos < fin;) {
+      var d = html.indexOf(';base64,', pos), sv = html.indexOf('<svg', pos);
+      if (d >= fin) d = -1; if (sv >= fin) sv = -1;
+      if (d < 0 && sv < 0) { texto(pos, fin); break; }
+      if (sv >= 0 && (d < 0 || sv < d)) {
+        /* un dibujo SVG ocupa lo que dicen su etiqueta y su estilo: lo de dentro no cambia el alto de la hoja (se cuenta su largo) */
+        var te = html.indexOf('>', sv); if (te < 0 || te >= fin) { texto(pos, fin); break; }
+        texto(pos, te + 1); pos = te + 1; if (html.charCodeAt(te - 1) === 47) continue;
+        for (var hondo = 1, q = pos; hondo > 0;) {
+          var ab = html.indexOf('<svg', q), ci = html.indexOf('</svg>', q);
+          if (ci < 0 || ci >= fin) { q = fin; break; }
+          if (ab >= 0 && ab < ci) { hondo++; q = ab + 4; } else { hondo--; q = ci + 6; }
+        }
+        h2 = Math.imul(h2 ^ (q - pos), 1597334677); n += q - pos; pos = q; continue;
+      }
+      var e = fin; ['"', "'", ')', ' ', '<'].forEach(function (c) { var j = html.indexOf(c, d + 8); if (j >= 0 && j < e) e = j; });   /* el base64 nunca lleva comillas, paréntesis, espacios ni «<» */
+      texto(pos, d + 8);
+      var largo = e - d - 8; h1 = Math.imul(h1 ^ largo, 2654435761); mezcla(html, d + 8, e, Math.max(1, Math.floor(largo / 2048))); mezcla(html, Math.max(d + 8, e - 64), e, 1);
+      pos = e;
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return n + ':' + (h1 >>> 0) + ':' + (h2 >>> 0);
+  }
+  /* las letras ya cargadas cambian la medida: se cuentan una vez y otra cada vez que termina de cargar alguna */
+  var LETRAS = -1, oyeLetras = false;
+  function letrasCargadas() {
+    if (LETRAS < 0) { LETRAS = 0; try { document.fonts.forEach(function (f) { if (f.status === 'loaded') LETRAS++; }); if (!oyeLetras) { oyeLetras = true; document.fonts.addEventListener('loadingdone', function () { LETRAS = -1; }); } } catch (e) { } }
+    return LETRAS;
+  }
   function medidor(C) {
     var W = C.papel.w * MM, Hp = C.papel.h * MM, host = document.createElement('div'), caja = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-30000px;top:0;width:' + W + 'px;visibility:hidden;pointer-events:none;contain:layout style paint';
@@ -205,15 +248,22 @@
     document.body.appendChild(host); document.body.appendChild(caja);
     return {
       hueco: function (p, res) {
-        host.innerHTML = ED.paginaHTML(p, C, 'print', res); var el = host.firstChild; if (!el || !el.getBoundingClientRect) return null;
-        var top = el.getBoundingClientRect().top, fondo = 0, tope = Hp - 20 * MM, pad = 16 * MM, hijos = [];
-        var mete = function (nn) { for (var i = 0; i < nn.children.length; i++) { var c = nn.children[i], cs = getComputedStyle(c); if (cs.display === 'contents') mete(c); else if (cs.position !== 'absolute' && cs.position !== 'fixed') hijos.push(c); } };
-        mete(el); hijos.forEach(function (c) { var b = c.getBoundingClientRect(); if (b.height) fondo = Math.max(fondo, b.bottom - top); });
-        return { libre: (tope - fondo) / MM, lleno: Math.max(0, (fondo - pad) / (tope - pad)), alto: (tope - pad) / MM };
+        var html = ED.paginaHTML(p, C, 'print', res);
+        var k = W + '|' + Hp + '|' + letrasCargadas() + '|' + claveHoja(html);
+        var mm = MEDC[k]; if (mm) return { libre: mm.libre, lleno: mm.lleno, alto: mm.alto };
+        var r = hueco0(html); if (r) { if (++nMedc > 60000) { MEDC = {}; nMedc = 0; } MEDC[k] = r; return { libre: r.libre, lleno: r.lleno, alto: r.alto }; }
+        return r;
       },
       alto: function (html) { caja.innerHTML = html; return caja.getBoundingClientRect().height / MM; },
       fin: function () { host.remove(); caja.remove(); }
     };
+    function hueco0(html) {
+        host.innerHTML = html; var el = host.firstChild; if (!el || !el.getBoundingClientRect) return null;
+        var top = el.getBoundingClientRect().top, fondo = 0, tope = Hp - 20 * MM, pad = 16 * MM, hijos = [];
+        var mete = function (nn) { for (var i = 0; i < nn.children.length; i++) { var c = nn.children[i], cs = getComputedStyle(c); if (cs.display === 'contents') mete(c); else if (cs.position !== 'absolute' && cs.position !== 'fixed') hijos.push(c); } };
+        mete(el); hijos.forEach(function (c) { var b = c.getBoundingClientRect(); if (b.height) fondo = Math.max(fondo, b.bottom - top); });
+        return { libre: (tope - fondo) / MM, lleno: Math.max(0, (fondo - pad) / (tope - pad)), alto: (tope - pad) / MM };
+    }
   }
   function llenar(res, o) {
     o = o || {}; var C = res.C; if (!document.body || !C || !C.papel) return null;
@@ -276,5 +326,5 @@
     } catch (e) { console.warn('EU_ECOM', e); }
     return res;
   };
-  window.EU_ECOM = { U: U, GEN: GEN, SABER: SABER, PAIS: PAIS, IDEAS: IDEAS, FL: FL, llenar: llenar, medidor: medidor, MEMO: MEMO };
+  window.EU_ECOM = { U: U, GEN: GEN, SABER: SABER, PAIS: PAIS, IDEAS: IDEAS, FL: FL, llenar: llenar, medidor: medidor, MEMO: MEMO, claveHoja: claveHoja, letrasCargadas: letrasCargadas };
 })();

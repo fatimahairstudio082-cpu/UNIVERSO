@@ -146,7 +146,7 @@
   });
 
   /* ─── al armar: repaso → tutor, y medir para que nunca desborde ─── */
-  var caja = null;
+  var caja = null, CABE = {}, nCabe = 0;
   function cabe(pg, res) {
     var C = res.C; if (!document.body) return true;
     if (!caja) { caja = document.createElement('div'); caja.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;pointer-events:none'; }
@@ -155,11 +155,15 @@
     try {
       ['print', 'web'].forEach(function (m) {
         if (!ok) return;
-        caja.innerHTML = ED.paginaHTML(pg, C, m, res);
+        /* 1-12-2026: la misma hoja (sin contar el folio) cabe o no cabe igual: se recuerda en la sesión (clave de EU_ECOM.claveHoja) */
+        var html = ED.paginaHTML(pg, C, m, res), EC = window.EU_ECOM, k = EC && EC.claveHoja ? m + '|' + C.papel.w + '|' + C.papel.h + '|' + EC.letrasCargadas() + '|' + EC.claveHoja(html) : '';
+        if (k && CABE[k] != null) { ok = CABE[k]; return; }
+        caja.innerHTML = html;
         var p = caja.firstChild, b = p.querySelector('[data-tutor]'); if (!b) return;
         var lim = p.getBoundingClientRect().top + (C.papel.h - 15) * MM, pie = p.querySelector('div[style*="bottom:14mm"]');
         if (pie) lim = Math.min(lim, pie.getBoundingClientRect().top - 1.5 * MM);
         if (b.getBoundingClientRect().bottom > lim) ok = false;
+        if (k) { if (++nCabe > 20000) { CABE = {}; nCabe = 0; } CABE[k] = ok; }
       });
     } catch (e) { ok = true; } finally { delete pg._medir; caja.innerHTML = ''; }
     return ok;
