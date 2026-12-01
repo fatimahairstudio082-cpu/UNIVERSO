@@ -43,7 +43,9 @@
   var MIRA = -0.45, RECORTE = [190, 0, 900, 720];
   var FIN_CUELLO = -1.9, TH_FIN_CABEZA = 1.98, Y_FIN_CABEZA = -0.95;   /* 8-11-2026: donde termina la cabeza atrás, casi tocando el cuello */   /* 26-10-2026 (Fátima): la raya de atrás baja hasta donde termina el cuello */
   /* cabello normal, mixto u ondulado: secciones verticales; horizontal solo en liso extremo, oblicua y el corte recto sin elevación */
-  function vertDe(R) { return !R.liso && R.capas.part !== 'oblicua' && !(R.cero && lineaDe(R) === 'recta'); }
+  /* 1-12-2026 (Fátima: «ningún corte de 0 grados va en vertical: si no lleva elevación va horizontal, sea la forma que sea»): todo corte
+     a 0° va en horizontal (antes solo el recto; redondeado, U y V salían en vertical) */
+  function vertDe(R) { return !R.liso && R.capas.part !== 'oblicua' && !R.cero; }
 
   /* ───────────── el maniquí: ejemplar oculto de <guias-3d> ───────────── */
   /* el motor 3D se pide solo cuando hace falta (no al arrancar el Estudio) */
@@ -384,7 +386,11 @@
         for (var z = 0; z < n; z++) {
           var th = thCapa(z, n); if (!seVe(v, ph, th)) continue;
           var a = P(ph, th), nn = N(ph, th), ks = [];
-          for (var k = 0; k <= 5; k++) { var gz = (pila[z] || 0) * k / 5 * Math.PI / 180, b = hY != null && !pila[z] ? V3(a.x * 1.02, Math.min(a.y - 0.1, hY + (FORMA_Y[R.linea] ? FORMA_Y[R.linea](Math.abs(d)) : 0)), a.z * 1.02) : a.clone().add(dirElev(ph, th, 0).multiplyScalar(Math.cos(gz) * 0.6).add(nn.clone().multiplyScalar(Math.sin(gz) * 0.6))); ks.push([].concat(pr(v, a), pr(v, b))); }
+          /* 1-12-2026 (Fátima: «atrás el mechón no se lleva a la elevación correspondiente»): el mechón sube en el plano del dibujo, hacia
+             fuera de la raya, y se ve a los grados del transportador (antes subía hacia quien mira y en pantalla casi no se movía) */
+          var vi = CAM[v].pos.clone().normalize(), sd = V3(0, 1, 0).cross(vi); sd.sub(vi.clone().multiplyScalar(sd.dot(vi)));
+          var xa = pr(v, a)[0], xr = pr(v, P(NUCA, th))[0]; if (sd.lengthSq() > 1e-6) { sd.normalize(); if ((pr(v, a.clone().add(sd))[0] - xa) * (xa - xr) < 0 || (Math.abs(xa - xr) < 2 && d < 0)) sd.multiplyScalar(-1); } else sd = nn.clone();
+          for (var k = 0; k <= 5; k++) { var gz = (pila[z] || 0) * k / 5 * Math.PI / 180, b = hY != null && !pila[z] ? V3(a.x * 1.02, Math.min(a.y - 0.1, hY + (FORMA_Y[R.linea] ? FORMA_Y[R.linea](Math.abs(d)) : 0)), a.z * 1.02) : a.clone().add(V3(0, -1, 0).multiplyScalar(Math.cos(gz) * 0.6).add(sd.clone().multiplyScalar(Math.sin(gz) * 0.6))); ks.push([].concat(pr(v, a), pr(v, b))); }
           tr.push(mechon(ks, [ta + (tb - ta) * 0.2, ta + (tb - ta) * 0.6], COL[z % 7], 2.2, ext)); tips.push(ks[5].slice(2));
           /* 30-10-2026 (Fátima: «número y grados en cada mechón; el cabello cortado se queda en el maniquí»): mientras se sujeta, su chapa
              «capa · grados» en la punta; al cortarlo, cae y se queda dibujado en el maniquí con el color de su capa */
@@ -406,7 +412,7 @@
     function referencias() { for (var r = 0; r < 5; r++) { var y = 0.15 - r * 0.22; tr.push(linea(plano([pr(v, V3(1.05, y, -0.15)), pr(v, V3(1.0, y, 1.9))]), [0.04 + r * 0.02, 0.14 + r * 0.02], VERDE, 2.5)); } tr.push(rotulo('Referencias horizontales hacia el rostro', VERDE, 0.04)); }
     /* corte básico (todo a 0°, Fátima 19-10-2026): solo el recto se corta en horizontal; cada mechón se baja a la línea de la guía y se corta en ella */
     if (R.cero) {
-      var l0 = lineaDe(R), hz = l0 === 'recta', yL = yGuia(), Fy = FORMA_Y[l0];
+      var l0 = lineaDe(R), hz = true, yL = yGuia(), Fy = FORMA_Y[l0];   /* 1-12-2026 (Fátima): a 0°, siempre secciones horizontales */
       if (hz) referencias();
       var gl = []; for (var p2 = DER - 0.85; p2 <= DER + 0.13; p2 += 0.06) { var aG = P(p2, 1.4), dG = Math.abs(Math.atan2(Math.sin(p2 - NUCA), Math.cos(p2 - NUCA))) / Math.PI; gl.push(pr(v, V3(aG.x * 1.02, yL + Fy(dG), aG.z * 1.02))); }
       tr.push(linea(plano(gl), [0.12, 0.18], VERDE, 2.4, { d: 1 }), rotulo('Línea de la guía · un dedo', VERDE, 0.12), regla(0, 0, [0.16, 0.3], COL[0]));
@@ -418,7 +424,7 @@
         tp.sort(function (p, q) { return p[0] - q[0]; });
         if (tp.length > 1) tr.push(tijera(plano(tp), [ta2 + 0.1, tb2], CORTE, false));
       }
-      tr.push(rotulo(hz ? 'Corte recto: secciones horizontales' : 'Secciones verticales, siguiendo la línea ' + (FORMAS_ATRAS[l0] ? FORMAS_ATRAS[l0].n : ''), ROJO, 0.18), rotulo('Cada mechón se baja a 0° hasta la línea de la guía y se corta ahí', CORTE, 0.3));
+      tr.push(rotulo(l0 === 'recta' ? 'Corte recto: secciones horizontales' : 'Sin elevación: secciones horizontales, siguiendo la línea ' + (FORMAS_ATRAS[l0] ? FORMAS_ATRAS[l0].n : ''), ROJO, 0.18), rotulo('Cada mechón se baja a 0° hasta la línea de la guía y se corta ahí', CORTE, 0.3));
       return { v: v, tr: tr };
     }
     if (R.liso) {
@@ -939,7 +945,7 @@
        (hasta PORLADO mechones a cada lado). Las capas que no se ven desde esta vista no ocupan tiempo. */
     var CAPAS = [];
     for (var z0 = 0; z0 < n; z0++) {
-      var th0 = frente ? 0.16 + z0 * (0.7 / n) : thCapa(z0, n), bins = {}, grupos = [];
+      var th0 = frente ? 0.16 + z0 * (0.7 / n) : thCapa(z0, n), bins = {}, grupos = [], lados = [];
       for (var ph0 = -Math.PI; ph0 < Math.PI; ph0 += frente ? 0.025 : 0.045) {   /* 26-10-2026 (Fátima: «agrega más cabello, se ve pelona en el frente»): de frente, el doble de cabellos */
         if (!dentro(ph0) || !seVe(v, ph0, th0) || (lat && !delante(ph0))) continue;
         var bk = Math.floor(rel(ph0) / ANCHO); (bins[bk] = bins[bk] || []).push(ph0);
@@ -948,11 +954,24 @@
         var ks = Object.keys(bins).map(Number).filter(deLado).sort(function (p, q) { return ld ? p - q : q - p; });
         var porG = Math.max(1, Math.ceil(ks.length / PORLADO)), gs = [];
         ks.forEach(function (bk, i) { var gi = Math.floor(i / porG); gs[gi] = (gs[gi] || []).concat(bins[bk]); });
-        grupos = grupos.concat(gs);
+        grupos = grupos.concat(gs); gs.forEach(function (x, gi) { lados.push([ld, gi]); });
       });
-      if (grupos.length) CAPAS.push({ z: z0, th: th0, grupos: grupos });
+      if (grupos.length) CAPAS.push({ z: z0, th: th0, grupos: grupos, lados: lados });
     }
     var dt0 = 0.88 / Math.max(1, CAPAS.length), puestasQ = [];
+    /* 1-12-2026 (Fátima: «primero se corta de un lado y, desde esa misma guía, se lleva la secuencia continuada, mechón a mechón»;
+       «esas escenas salen muy dislocadas»): atrás y de lado, en secciones verticales, el corte va SECCIÓN POR SECCIÓN: se empieza
+       junto a la guía (atrás, la raya; de lado, la línea de oreja a oreja), en esa sección se cortan sus mechones de abajo arriba, y
+       se sigue con la sección de al lado; primero un lado entero y después el otro. Antes iba capa por capa, saltando de un lado al
+       otro. Los mechones, sus elevaciones y la duración no cambian; de frente y en liso extremo, como estaba. */
+    var ORDEN = null;
+    if (!R.liso && !frente) {
+      var tareas = [];
+      CAPAS.forEach(function (CP, ic) { CP.lados.forEach(function (ls, j) { tareas.push({ ic: ic, j: j, l: ls[0], s: ls[1], z: CP.z }); }); });
+      tareas.sort(function (p, q) { return p.l - q.l || p.s - q.s || p.z - q.z; });
+      var wT = 0.88 / Math.max(1, tareas.length); ORDEN = {};
+      tareas.forEach(function (t, k) { ORDEN[t.ic + ':' + t.j] = { s0: 0.04 + wT * k, w: wT }; });
+    }
     /* 24-11-2026 (Fátima: «atrás el corte debe verse limpio, sin números arriba, como capitas, con el contorno de cada capa donde cae
        el cabello cortado, como se ve de frente»): en la vista de atrás (secciones verticales), al terminar de cortar se quitan la raya y
        las secciones y el cabello queda en capas, cada una encima de la de abajo y terminando en su línea de color. El corte mechón a
@@ -973,9 +992,9 @@
     CAPAS.forEach(function (CP, ic) {
       var z = CP.z, g = pila[z] || 0, c = COL[z % 7], ta = 0.04 + dt0 * ic, th = CP.th, grupos = CP.grupos;
       var M = grupos.length, cortCapa = []; totM += M;
-      var w = dt0 / M;
+      var wL = dt0 / M;
       grupos.forEach(function (lst, j) {
-        var s0 = ta + w * j, tSube = [s0, s0 + w * 0.35], tCorta = [s0 + w * 0.35, s0 + w * 0.6], tCae = [s0 + w * 0.6, s0 + w], cortes = [], puntas = [];
+        var O = ORDEN && ORDEN[ic + ':' + j], w = O ? O.w : wL, s0 = O ? O.s0 : ta + w * j, tSube = [s0, s0 + w * 0.35], tCorta = [s0 + w * 0.35, s0 + w * 0.6], tCae = [s0 + w * 0.6, s0 + w], cortes = [], puntas = [];
         /* 26-10-2026 (Fátima, «paracludes»: «saca cada mechón vertical, se visualiza horizontal; corta en vertical, no en horizontal;
            no confundas al alumno»): salvo liso extremo, el mechón que se agarra es una sección VERTICAL (raíces una debajo de otra
            en la línea de sección del centro del grupo), sube a su elevación y la tijera corta en una línea vertical. */
@@ -985,6 +1004,17 @@
            atrás, todo en partes verticales»): en secciones verticales el mechón se eleva en el plano vertical que mira a la vista
            (de frente, hacia la cara; atrás, hacia atrás), todos sus cabellos paralelos: así se ve vertical y no en abanico. */
         function dirV(a, gg) {
+          /* 1-12-2026 (Fátima: «atrás y de lado el mechón no se lleva a la elevación correspondiente»): atrás y de lado el mechón sube en
+             el plano del dibujo, así se ve a los mismos grados que marca el transportador (0° cae, 90° sale horizontal, 180° arriba):
+             atrás hacia fuera de la raya, de lado hacia la cara. Antes subía hacia quien mira y en pantalla casi no se movía.
+             De frente, como estaba. */
+          if (!frente) {
+            var vi = CAM[v].pos.clone().normalize(), sd;
+            if (lat) { sd = P(CARA, Math.PI / 2).normalize(); sd.y = 0; }
+            else { sd = V3(0, 1, 0).cross(vi); var xa = pr(v, a)[0], xr = pr(v, P(NUCA, th, 1.04))[0]; if ((pr(v, a.clone().add(sd))[0] - xa) * (xa - xr) < 0) sd.multiplyScalar(-1); }
+            sd.sub(vi.clone().multiplyScalar(sd.dot(vi)));
+            if (sd.lengthSq() > 1e-6) { sd.normalize(); var ap = gg * Math.PI / 180; return V3(0, -1, 0).multiplyScalar(Math.cos(ap)).add(sd.multiplyScalar(Math.sin(ap))).normalize(); }
+          }
           var f = CAM[v].pos.clone().sub(a); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
           var n0 = N(phC, th); n0.y = 0; if (n0.lengthSq() > 1e-6) f.add(n0.normalize().multiplyScalar(0.25)).normalize();
           var an = gg * Math.PI / 180; return V3(0, -1, 0).multiplyScalar(Math.cos(an)).add(f.multiplyScalar(Math.sin(an))).normalize();
@@ -1475,7 +1505,7 @@
     /* 30-10-2026 (Fátima: «en capas se corta en vertical en cabello mixto; en liso extremo, horizontal como se ve ahora»): salvo liso
        extremo y el corte recto sin elevación, el mechón que se sujeta es una sección VERTICAL (raíces una encima de otra), elevada en el
        plano que mira a la vista (como en «Cómo queda»), y la tijera corta en una línea vertical */
-    var vertP = !R.liso && !(cero && lin === 'recta');
+    var vertP = !R.liso && !cero;   /* 1-12-2026: a 0°, siempre horizontal */
     function dirVP(a, ph0, th0, gg) {
       var f = cdir.clone().sub(a); f.y = 0; if (f.lengthSq() < 1e-6) f.set(0, 0, -1); f.normalize();
       var n0 = N(ph0, th0); n0.y = 0; if (n0.lengthSq() > 1e-6) f.add(n0.normalize().multiplyScalar(0.25)).normalize();
@@ -1852,13 +1882,13 @@
       (R.liso ? 'Secciones horizontales. ' : 'Líneas verticales: de cada una baja su mechón y las puntas marcan la línea de corte' + (R.desg ? ', que se desgrafila. ' : '. ')) + txt(R.frente.texto);
     /* Fátima, 19-10-2026: «los únicos cortes que se pueden realizar en horizontal son los cortes rectos»: desde la guía, a un dedo,
        los demás mechones se cortan a esa misma línea. Redondeado, U y V: secciones verticales siguiendo su línea (a validar por Fátima). */
-    var recto0 = cero && lineaDe(R) === 'recta';
+    var recto0 = cero && lineaDe(R) === 'recta', hz0 = cero;   /* 1-12-2026 (Fátima): todo corte a 0° va en horizontal; recto0 solo para decir «recto» */
     if (cero) R = Object.assign({}, R, { cero: true });
-    if (cero) lat = 'El lateral, delante de la división de oreja a oreja. ' + (recto0 ? 'Corte recto: secciones horizontales.' : 'Secciones verticales.') + ' Cada mechón se baja a 0 grados hasta la línea de la guía, a un dedo, y se corta en esa misma línea.';
+    if (cero) lat = 'El lateral, delante de la división de oreja a oreja. ' + (recto0 ? 'Corte recto: secciones horizontales.' : 'Sin elevación: secciones horizontales.') + ' Cada mechón se baja a 0 grados hasta la línea de la guía, a un dedo, y se corta en esa misma línea.';
     if (cero && R.nivelar) fr = 'De frente no se saca otra guía: el cabello se peina desde la raya hacia los lados, se baja a 0 grados y se empareja con la línea que quedó atrás. ' +
       (R.fleco === 'pollina' ? 'La pollina se separa delante y se corta al ras de la ceja o un poquito más abajo, nunca más arriba. ' : R.fleco === 'lado' ? 'El flequillo de lado se saca más abajo de los ojos, colocándolo en triángulo, cortando en triángulo, y se peina de lado, sin dejar huecos. ' : 'Es un corte sin pollina: delante queda el mismo largo que atrás. ') +
-      (recto0 ? 'Es un corte recto: se corta en horizontal, en esa misma línea.' : 'Se corta siguiendo la línea ' + ({ redondeada: 'redondeada', u: 'en U', v: 'en V', a: 'en A' }[lineaDe(R)] || '') + ', en vertical.');
-    else if (cero) fr = 'De frente, la guía se saca ' + A.n + ' y se corta a un dedo. Todo va a 0 grados: cada mechón se baja hasta la línea de la guía y se corta en esa misma línea. ' + (recto0 ? 'Es un corte recto: las secciones van en horizontal y el corte se hace recto.' : 'No es un corte recto: las secciones van en vertical y el corte sigue la línea ' + ({ redondeada: 'redondeada', u: 'en U', v: 'en V', a: 'en A' }[lineaDe(R)] || '') + '.') + ' ' + txt(R.frente.texto);
+      (recto0 ? 'Es un corte recto: se corta en horizontal, en esa misma línea.' : 'Se corta en horizontal, siguiendo la línea ' + ({ redondeada: 'redondeada', u: 'en U', v: 'en V', a: 'en A' }[lineaDe(R)] || '') + '.');
+    else if (cero) fr = 'De frente, la guía se saca ' + A.n + ' y se corta a un dedo. Todo va a 0 grados: cada mechón se baja hasta la línea de la guía y se corta en esa misma línea. ' + (recto0 ? 'Es un corte recto: las secciones van en horizontal y el corte se hace recto.' : 'No lleva elevación: las secciones van en horizontal y el corte sigue la línea ' + ({ redondeada: 'redondeada', u: 'en U', v: 'en V', a: 'en A' }[lineaDe(R)] || '') + '.') + ' ' + txt(R.frente.texto);
     /* 30-10-2026 (Fátima: «emparejas con el que quedó atrás»): con capas también se nivela delante con atrás; el título y la voz dicen lo mismo que el dibujo */
     else if (R.nivelar) fr = 'De frente no se saca una guía a una altura fija: el cabello se peina desde la raya hacia los lados, la línea que quedó atrás es la base y cada línea se corta a su elevación: ' +
       (R.frente.pila.length ? R.frente.pila : pila).slice(0, 6).map(function (g, k) { return (k ? 'línea ' + (k + 1) : 'la del centro') + ' a ' + g + ' grados'; }).join(', ') + '. ' +
@@ -1869,11 +1899,11 @@
       { tipo: 'guia', vista: 'nuca', t: 'Línea guía en la nuca', texto: (/^línea guía en la nuca/i.test(txt(R.guia.texto)) ? '' : 'Línea guía en la nuca a ' + R.guia.g + ' grados. ') + txt(R.guia.texto), a: escGuia(R) },   /* 26-10-2026: sin repetir la frase */
       { tipo: 'capas', vista: 'nuca', t: 'Capas de abajo arriba', texto: 'Ahora las capas, de abajo arriba: ' + capasTxt + '. ' + txt(R.capas.texto), a: escCapas(R) },
       { tipo: 'lateral', vista: 'lateral', t: 'El lateral', texto: lat, a: escLateral(R) },
-      { tipo: 'frente', vista: 'frente', t: R.nivelar ? (cero ? 'El frente · se empareja con atrás' : 'El frente · desde la elevación') + (R.fleco === 'pollina' ? ' · pollina' : R.fleco === 'lado' ? ' · flequillo de lado' : '') : 'El frente · guía ' + A.n, texto: fr, a: escFrente(cero ? Object.assign({}, R, recto0 ? { forma: 'recto', liso: true, libre: true, cero: true } : { forma: 'arco', liso: false, cero: true }) : R) },
+      { tipo: 'frente', vista: 'frente', t: R.nivelar ? (cero ? 'El frente · se empareja con atrás' : 'El frente · desde la elevación') + (R.fleco === 'pollina' ? ' · pollina' : R.fleco === 'lado' ? ' · flequillo de lado' : '') : 'El frente · guía ' + A.n, texto: fr, a: escFrente(cero ? Object.assign({}, R, recto0 ? { forma: 'recto', liso: true, libre: true, cero: true } : { forma: 'arco', liso: true, libre: true, cero: true }) : R) },
       { tipo: 'pulir', vista: 'lateral', t: 'Pulir puntas', texto: 'Para terminar se pulen las puntas: se agarra el cabello de atrás y el de delante, nada más en la punta, para nivelar el cabello.', a: escPulir(R) }
     ];
     if (R.liso) L.splice(L.map(function (e) { return e.tipo; }).indexOf('capas') + 1, 0, { tipo: 'error_liso', vista: 'nuca', t: 'Error común · cabello liso extremo', texto: 'Error común: en cabello liso extremo no se corta en vertical, porque deja trasquilado. En liso extremo todas las capas se cortan en horizontal, de abajo arriba. En cabello normal u ondulado, las secciones van en vertical.', a: escErrorLiso(R) });
-    if (!R.liso && !recto0) L.splice(L.map(function (e) { return e.tipo; }).indexOf('capas') + 1, 0, { tipo: 'error_mixto', vista: 'nuca', t: 'Error común · cabello mixto u ondulado', texto: 'Error común: en cabello mixto u ondulado no se corta en horizontal, porque queda trasquilado. Se corta en vertical. En cabello liso extremo es al revés: todas las capas en horizontal.', a: escErrorMixto(R) });
+    if (!R.liso && !hz0) L.splice(L.map(function (e) { return e.tipo; }).indexOf('capas') + 1, 0, { tipo: 'error_mixto', vista: 'nuca', t: 'Error común · cabello mixto u ondulado', texto: 'Error común: en cabello mixto u ondulado no se corta en horizontal, porque queda trasquilado. Se corta en vertical. En cabello liso extremo es al revés: todas las capas en horizontal.', a: escErrorMixto(R) });
     /* 30-10-2026 (Fátima): emparejar va al final, después del frente; delante se lleva a lo que quedó atrás */
     if (!R.liso && !R.punto && R.emparejar !== 'no') L.splice(L.map(function (e) { return e.tipo; }).indexOf('frente') + 1, 0, R.emparejar === 'atras' ?
       { tipo: 'emparejar', vista: 'lateral', t: 'Emparejar delante con atrás · corte redondo', texto: 'Para terminar, después del frente, se agarra un mechón de delante y se peina hacia atrás a cero grados, hacia el suelo, sin elevarlo, y se une con el de atrás, que también cae a cero grados. Así sale el corte redondo.', a: escEmparejar(R) } :
@@ -1908,13 +1938,13 @@
     }
     /* línea por línea, atrás, de lado y de frente (después de los ángulos) */
     var iP = L.map(function (e) { return e.tipo; }).indexOf('lateral');
-    var txP = !R.liso && !recto0 ? 'Por secciones verticales, una detrás de otra. En cada sección, de abajo arriba, cada mechón se sujeta en vertical a su elevación: ' + pila.slice(0, 7).map(function (g, k) { return 'mechón ' + (k + 1) + ' a ' + g + ' grados'; }).join(', ') + '. Se corta en vertical y el cabello cae a su largo. Lo que ya está cortado no se vuelve a tocar.' : cero ? 'Línea por línea, de abajo arriba. La guía se corta a un dedo y cada línea de arriba se baja a 0 grados hasta esa misma línea y se corta ahí, pareja con la guía.' :
+    var txP = !R.liso && !hz0 ? 'Por secciones verticales, una detrás de otra. En cada sección, de abajo arriba, cada mechón se sujeta en vertical a su elevación: ' + pila.slice(0, 7).map(function (g, k) { return 'mechón ' + (k + 1) + ' a ' + g + ' grados'; }).join(', ') + '. Se corta en vertical y el cabello cae a su largo. Lo que ya está cortado no se vuelve a tocar.' : cero ? 'Línea por línea, de abajo arriba. La guía se corta a un dedo y cada línea de arriba se baja a 0 grados hasta esa misma línea y se corta ahí, pareja con la guía.' :
       'Línea por línea, de abajo arriba: ' + pila.slice(0, 7).map(function (g, k) { return 'línea ' + (k + 1) + ' a ' + g + ' grados'; }).join(', ') + '. Cada mechón se lleva a su elevación, se corta en la punta y después cae a su largo.';
     /* 26-10-2026 (Fátima: «estás creando muchas animaciones»): en los cortes a 0° no hay elevación que ver de lado y el frente ya
        tiene su escena («El frente»): «Línea por línea» solo atrás. Con elevación, las tres vistas como antes. */
     /* 25-11-2026 (Fátima: «esta escena no se entiende, confunde; dejamos la de las capitas»): sin «Línea por línea · atrás» cuando se
        corta en secciones verticales (la de atrás se ve en «Cómo queda», mechón a mechón); en liso extremo y en el recto a 0° se queda */
-    var vertN = !R.liso && !(!!R.cero && lineaDe(R) === 'recta');
+    var vertN = !R.liso && !R.cero;
     [['nuca', 'atrás', txP], ['lateral', 'de lado', 'De lado se ve mejor la elevación: ' + txP], ['frente', 'de frente', 'De frente, el cabello se peina en líneas finas y se corta ' + (recto0 || R.forma === 'recto' ? 'recto, ' : 'siguiendo la línea, ') + (R.nivelar ? 'emparejado con la línea de atrás.' : 'con la guía ' + A.n + '.')]].filter(function (q) { return (!cero || q[0] === 'nuca') && !(q[0] === 'nuca' && vertN); }).forEach(function (q, j) {
       /* 30-10-2026 (Fátima: «no perderse entre lo de atrás y lo de adelante»): cada zona se cierra entera antes de pasar a la otra:
          atrás antes del lateral, de lado después del lateral, de frente después del frente (antes las tres iban antes del lateral) */
@@ -1924,7 +1954,7 @@
     });
     /* 26-10-2026 (Fátima: «el curso tiene que tener coherencia con los test»; «los únicos cortes que se hacen horizontales son los
        cortes que no llevan ningún tipo de movimiento de elevación»): en el corte recto a 0° las preguntas dicen lo mismo que la clase */
-    var qs = recto0 ? [{ e: '¿Cómo se toman las secciones del lateral en ' + R.n.toLowerCase() + '?', o: ['Verticales', 'Horizontales'], c: 1, x: 'Es un corte recto sin elevación: los únicos cortes que se hacen horizontales son los que no llevan ninguna elevación.' }]
+    var qs = hz0 ? [{ e: '¿Cómo se toman las secciones del lateral en ' + R.n.toLowerCase() + '?', o: ['Verticales', 'Horizontales'], c: 1, x: (recto0 ? 'Es un corte recto sin elevación' : 'Es un corte sin elevación') + ': los únicos cortes que se hacen horizontales son los que no llevan ninguna elevación.' }]
       : [{ e: '¿Cómo se toman las secciones del lateral en ' + R.n.toLowerCase() + '?', o: ['Verticales', 'Horizontales'], c: R.liso ? 1 : 0, x: R.liso ? 'Es cabello liso extremo: en vertical el filo deja escalón.' : 'Siempre en vertical, salvo en cabello liso extremo.' }];
     if (recto0 && R.nivelar) qs.push({ e: 'En ' + R.n.toLowerCase() + ', ¿con qué se empareja el cabello de delante?', o: ['Con la línea que quedó atrás', 'Con una guía bajo la nariz', 'Con una guía bajo las cejas'], c: 0, x: R.fleco ? 'Los lados se emparejan con la línea de atrás; solo ' + (R.fleco === 'lado' ? 'el flequillo de lado' : 'la pollina') + ' lleva su propia altura.' : 'Si el corte es recto y no tiene pollina, se empareja con el corte de atrás: una guía bajo la nariz sería otro corte, con pollina.' });
     else qs.push({ e: '¿Qué pasa si un cabello ' + (R.liso ? 'liso extremo se corta en vertical' : 'mixto u ondulado se corta en horizontal') + '?', o: ['Queda trasquilado', 'Queda igual', 'Queda más largo'], c: 0, x: R.liso ? 'En liso extremo todas las capas se cortan en horizontal.' : 'En cabello mixto u ondulado las secciones van en vertical.' });

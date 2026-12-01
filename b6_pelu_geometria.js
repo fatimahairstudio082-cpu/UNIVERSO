@@ -51,8 +51,10 @@
       texto: 'Secciones curvas que siguen la forma de la cabeza. Todo cae hacia abajo, a 0°, y atrás la línea queda en U.' },
     { id: 'p1_horizontal', nivel: 1, n: 'Seccionado horizontal en capas (cuadrado)', capas: v(5, 0), part: 'vertical', linea: 'recta', lineaFrente: 'recta', acabado: 'recto', altura: 'cuello', foto: 'horizontal_capas.jpg',
       texto: 'Secciones horizontales de la nuca a la coronilla. Todo cae hacia abajo, a 0°, y la línea queda recta: cuadrado.' },
+    /* 1-12-2026 (Fátima: «ningún corte de 0 grados va en vertical; vas a eliminar ese corte que sale en vertical a 0 grados»): fuera de
+       Guías 3D, «Crear mi corte», el Escáner, el libro y el curso. Se deja aquí comentado (no se borra):
     { id: 'p1_vertical_corto', nivel: 1, n: 'Seccionado vertical con graduación (bob)', capas: v(5, 0), part: 'vertical', linea: 'redondeada', acabado: 'recto', altura: 'barbilla', foto: 'vertical_graduado_corto.jpg',
-      texto: 'Secciones verticales desde la raya central hacia los lados. Todo cae hacia abajo, a 0°, y la línea queda suave alrededor del cuello.' },
+      texto: 'Secciones verticales desde la raya central hacia los lados. Todo cae hacia abajo, a 0°, y la línea queda suave alrededor del cuello.' }, */
     /* Pollina, flequillo y acabados de puntas (Fátima, 12-10-2026, explicados por ella): `aparte` = no entran en las variantes */
     { id: 'pollina_recta', aparte: 1, n: 'Pollina recta', capas: v(3, 0), frente: [0], part: 'vertical', lineaFrente: 'recta', acabado: 'recto', altura: 'cejas',
       texto: 'En cabello ondulado la pollina se saca por alrededor, más abajo de las cejas. Con la persona de frente se corta recto, a 0°, y la pollina queda recta.' },
