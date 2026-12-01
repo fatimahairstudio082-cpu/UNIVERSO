@@ -52,11 +52,13 @@
     return (FOTOS[k] = f);
   }
   /* la regla del lateral ya va en la ficha de la página: en la leyenda solo lo propio de este corte */
+  /* 1-12-2026 (Fátima: «los cortes sin elevación van todos horizontal»): todo a 0° → secciones horizontales en la ficha */
+  function sinElev(R) { return [R.capas.pila || [], (R.frente || {}).pila || [], (R.lateral || {}).pila || []].every(function (a) { return a.every(function (g) { return !+g; }); }); }
   function leyenda(e, d, dg) {
     if (dg && dg.k === 'var' && d) {
       /* variantes: el método ya se explica en las páginas de técnica; aquí solo los datos de esta combinación */
       var R = d.R, g = function (a) { return a.map(function (x) { return x + '°'; }).join(' · '); };
-      if (e.tipo === 'lateral') return (R.liso ? 'Secciones horizontales (liso extremo)' : 'Secciones verticales') + '; delante: ' + g(R.frente.pila) + (R.desg ? ', desgrafilado' : '') + '.';
+      if (e.tipo === 'lateral') return (R.liso ? 'Secciones horizontales (liso extremo)' : sinElev(R) ? 'Secciones horizontales (sin elevación)' : 'Secciones verticales') + '; delante: ' + g(R.frente.pila) + (R.desg ? ', desgrafilado' : '') + '.';
       if (e.tipo === 'frente') return 'Guía a 0° ' + (ALT_N[R.altura] || R.altura) + (R.linea === 'recta' ? '; línea recta' : R.linea === 'redondeada' ? '; línea hacia delante' : '') + '.';
       if (e.tipo === 'capas') return 'Atrás, de abajo arriba: ' + g(R.capas.pila) + '.';
     }
@@ -64,7 +66,7 @@
   }
   /* ficha de la receta: solo lo que dice la receta (catálogo, técnica de Fátima o corte guardado) */
   function ficha(d, dg, T) {
-    var R = d.R, pila = R.capas.pila || [], part = R.oblicua ? 'oblicua (box universal)' : R.liso ? 'horizontal (liso extremo)' : 'vertical';
+    var R = d.R, pila = R.capas.pila || [], part = R.oblicua ? 'oblicua (box universal)' : R.liso ? 'horizontal (liso extremo)' : sinElev(R) ? 'horizontal (sin elevación, a la línea de la guía)' : 'vertical';
     var chips = pila.map(function (g, z) { return '<span style="display:inline-block;margin:0 1mm 1mm 0;padding:.4mm 2mm;border-radius:99px;background:' + T.soft + ';white-space:nowrap"><b style="color:' + T.acc + '">Mechón ' + (z + 1) + '</b> ' + g + '°</span>'; }).join('');
     var GC = window.EU_GEOMETRIA_CAPILAR, t = !GC ? null : dg.k === 'tec' ? GC.tecnica(dg.id) : dg.k === 'var' ? GC.variante(dg.id) : null;
     /* si delante se trabaja distinto que atrás (variantes, cortes propios), se ven las dos pilas */
