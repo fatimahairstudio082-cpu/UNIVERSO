@@ -1261,6 +1261,30 @@
       return h;
     };
   }
+  /* 1-12-2026 (Fátima: «el libro igual que el curso, sin imágenes repetidas»): en el libro de Peluquería (interactivo, PDF y EPUB)
+     cada imagen se imprime UNA vez. Si la misma imagen vuelve a salir (el seccionado igual en todos los cortes, la misma vista de
+     «Cómo queda» de dos cortes a 0°, el maniquí de espaldas de las fichas de colorimetría…), en su sitio va «Igual que la imagen de
+     la pág. N» (la regla de remitir a la 1.ª vez). Solo al armar el documento (no al medir): el texto de cada paso no cambia y la
+     hoja nunca crece. cfg.acab.unaVezImg = 'no' lo apaga. */
+  var UNA = null, RE_IMG = /<img\b[^>]*?\ssrc="(data:[^"]{3000,})"[^>]*>/g, NO_UNA = /^(portada|contra|creditos|presentacion|indice)$/;
+  function unaVezDe(res) { var C = res && res.C; return C && C.mat === 'pelu' && ((C.cfg && C.cfg.acab) || {}).unaVezImg !== 'no' ? { m: new Map() } : null; }
+  if (ED && ED.registrar) ED.registrar({
+    post: function (h, pg, C, modo) {
+      if (!UNA || !pg || NO_UNA.test(pg.tipo || '') || typeof h !== 'string' || h.indexOf('data:') < 0) return h;
+      return h.replace(RE_IMG, function (tag, src) {
+        var n = UNA.m.get(src);
+        if (n == null) { UNA.m.set(src, pg.num); return tag; }
+        return '<div style="font-size:.85em;font-style:italic;opacity:.75;padding:2mm 0;text-align:center">' + (n === pg.num ? 'Igual que la imagen de arriba' : 'Igual que la imagen de la pág. ' + n) + '</div>';
+      });
+    }
+  });
+  if (ED && ED.documento && !ED.__peluUnaImg) {
+    ED.__peluUnaImg = 1;
+    ['documento', 'epub'].forEach(function (f) {
+      var orig = ED[f]; if (typeof orig !== 'function') return;
+      ED[f] = function (res) { var ant = UNA; UNA = unaVezDe(res); try { return orig.apply(this, arguments); } finally { UNA = ant; } };
+    });
+  }
   /* se engancha al final, después de la galería, las técnicas animadas, las guías 3D y los diagramas */
   function engancharLibro() {
     if (!ED || ED.__peluReceta) return true;
