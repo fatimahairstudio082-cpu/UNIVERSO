@@ -236,7 +236,7 @@ window.EU_DIFERIDOS = ["./b6_curriculo.js?v=1798300000003",
 "./b6_interactivo_todos.js?v=1797400000002",
 "./b6_texto_auto.js?v=1797400000002",
 "./b6_hojas_llenas.js?v=1797400000002",
-"./b6_dashboard_premium.js?v=1799600000001", "./b6_pelu_fotos_libro.js?v=1798300000015", "./b6_pelu_laminas_libro.js?v=1795818424", "./b6_pelu_libro_pro.js?v=1799500000001", "./b6_pelu_videos.js?v=1798600000001", "./b6_pelu_receta.js?v=1799600000020", "./b6_pelu_cierre.js?v=1799600000018", "./b6_peso.js?v=1799600000020"];
+"./b6_dashboard_premium.js?v=1799600000001", "./b6_pelu_fotos_libro.js?v=1798300000015", "./b6_pelu_laminas_libro.js?v=1795818424", "./b6_pelu_libro_pro.js?v=1799500000001", "./b6_pelu_videos.js?v=1798600000001", "./b6_pelu_receta.js?v=1799600000021", "./b6_pelu_cierre.js?v=1799600000018", "./b6_peso.js?v=1799600000020"];
 /* Antes eran 131 peticiones (una por módulo): el Editorial tardaba medio minuto y la conexión
    se saturaba. Ahora van en DOS archivos: b6_editorial_nucleo.js (motor, currículo, cerebros…,
    lo justo para abrir el Editorial) y b6_editorial_libs.js (las bibliotecas b6_lib_* de dibujos,
@@ -1237,7 +1237,7 @@ window.EU_CARGA_EDITORIAL = function (progreso) {
     <sc-if value="{{ esEditorial }}" hint-placeholder-val="{{ false }}">
       <h2 style="font-size:14px;margin:0 0 3px;color:#a855f7">Editorial escolar · libros, cuadernos y trabajos</h2>
       <p style="margin:0 0 12px;font-size:11.5px;color:#94a3b8;line-height:1.6;max-width:860px;text-wrap:pretty">Eliges país, curso y materia, y el editorial arma el material con el <b>currículo oficial</b> de ese país, su moneda, su papel y sus ejemplos. De 10 a 300 páginas, para imprimir, como EPUB o como libro interactivo que se lee en voz alta.</p>
-      <x-import component-from-global-scope="editorial-escolar" from="./b6_editorial.js?v=1798300000003" hint-size="100%,760px"></x-import>
+      <x-import component-from-global-scope="editorial-escolar" from="./b6_editorial.js?v=1799600000021" hint-size="100%,760px"></x-import>
     </sc-if>
 
     <!-- 8-11-2026 (Fátima): pestaña independiente «Maniquí V18» — su propia página en un marco, con su maniquí; no comparte maniquí con Guías 3D -->
