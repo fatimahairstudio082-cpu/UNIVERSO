@@ -1257,6 +1257,7 @@
       var h, W = WEB;
       try { h = docP.apply(this, arguments); } finally { WEB = web0; }
       if (W && W.list.length && typeof h === 'string') { var kb = h.lastIndexOf('</body>'), sc = '<script>' + (window.EU_PESO ? EU_PESO.lector : '') + 'window.RC_ANIMS=[' + W.list.join(',').replace(/<\//g, '<\\/') + '];<\/script>'; h = kb > 0 ? h.slice(0, kb) + sc + h.slice(kb) : h + sc; }
+      if (W && typeof h === 'string' && h.indexOf('data-an="@') >= 0) { var kb2 = h.lastIndexOf('</body>'); h = kb2 > 0 ? h.slice(0, kb2) + JS_IMG + h.slice(kb2) : h + JS_IMG; }   /* 1-12-2026: cada imagen se anima al tocarla */
       try { if (modo === 'web' && typeof h === 'string' && h.indexOf('data-practicas="1"') >= 0) { var k = h.lastIndexOf('</body>'); if (k > 0) h = h.slice(0, k) + '<script>(' + galeriaRuntime.toString() + ')();<\/script>' + h.slice(k); } } catch (e) { console.warn('Mis prácticas', e); }
       return h;
     };
@@ -1268,13 +1269,69 @@
      hoja nunca crece. cfg.acab.unaVezImg = 'no' lo apaga. */
   var UNA = null, RE_IMG = /<img\b[^>]*?\ssrc="(data:[^"]{3000,})"[^>]*>/g, NO_UNA = /^(portada|contra|creditos|presentacion|indice)$/;
   function unaVezDe(res) { var C = res && res.C; return C && C.mat === 'pelu' && ((C.cfg && C.cfg.acab) || {}).unaVezImg !== 'no' ? { m: new Map() } : null; }
+  /* 1-12-2026 (Fátima: «el libro, el ebook y el interactivo como el curso; ninguna imagen repetida, cada clase con lo suyo»):
+     cada imagen del maniquí que dibuja EU_DIAGRAMA.foto (de cualquier módulo del libro) se apunta con su escena. Así, cuando una
+     imagen ya salió, en su sitio va OTRO momento de la MISMA escena de esa clase (a mitad del paso…), nunca una imagen de otra
+     clase; y en el libro interactivo cada imagen se anima al tocarla, con la animación y la voz de su escena, como en el curso. */
+  var ESC_SRC = new Map(), ALT = new WeakMap(), MOMENTOS = [0.5, 0.75, 0.3, 0.9, 0.15];
+  function grabaFotos() {
+    var D = window.EU_DIAGRAMA; if (!D || typeof D.foto !== 'function') return false; if (D.__fotoGraba) return true;
+    var f0 = D.foto; D.__fotoGraba = 1;
+    D.foto = function (e, w, cal, prog) {
+      var s = f0.apply(this, arguments);
+      if (s && e && e.anim && !ESC_SRC.has(s)) { if (ESC_SRC.size > 30000) ESC_SRC.clear(); ESC_SRC.set(s, { e: e, w: w, cal: cal, prog: prog == null ? 1 : prog }); }
+      return s;
+    };
+    return true;
+  }
+  if (!grabaFotos()) { var nGF = 0, tGF = setInterval(function () { if (grabaFotos() || ++nGF > 600) clearInterval(tGF); }, 100); }
+  function otraDe(src) {
+    var x = ESC_SRC.get(src); if (!x || !window.EU_DIAGRAMA) return null;
+    var m = ALT.get(x.e); if (!m) ALT.set(x.e, m = {});
+    for (var i = 0; i < MOMENTOS.length; i++) {
+      var pr = MOMENTOS[i]; if (Math.abs(pr - x.prog) < 0.05) continue;
+      var k = x.w + '|' + pr, s = m[k];
+      if (s == null) { try { s = EU_DIAGRAMA.foto(x.e, x.w, x.cal, pr) || ''; } catch (er) { s = ''; } m[k] = s; }
+      if (s && s !== src && !UNA.m.has(s)) return { s: s, e: x.e };
+    }
+    return null;
+  }
+  var JS_IMG = '<script>(function(){if(window.__anImg)return;window.__anImg=1;var act=null,V=null,IM={};' +
+    'function voz(){if(!window.speechSynthesis)return null;var v=speechSynthesis.getVoices().filter(function(x){return/^es/i.test(x.lang)});return v.filter(function(x){return/google/i.test(x.name)&&/es-ES/i.test(x.lang)})[0]||v.filter(function(x){return/es-ES/i.test(x.lang)})[0]||v[0]||null}' +
+    'function fondo(k){if(!IM[k]&&window.DG_FONDOS&&DG_FONDOS[k]){IM[k]=new Image();IM[k].src=DG_FONDOS[k]}return IM[k]}' +
+    'function para(){if(window.speechSynthesis)speechSynthesis.cancel();if(act){act.cv.remove();act.img.style.visibility=""}act=null}' +
+    '[].forEach.call(document.querySelectorAll("img[data-an]"),function(i){i.style.cursor="pointer";i.style.outline="0.4mm solid rgba(176,141,87,.6)";i.style.outlineOffset="-0.4mm"});' +
+    'document.addEventListener("click",function(ev){if(act&&ev.target===act.cv)return para();var img=ev.target.closest&&ev.target.closest("img[data-an]");if(!img)return;if(act&&act.img===img)return para();para();if(!window.DG_PINTA)return;' +
+    'var r=img.getAttribute("data-an"),a=r.charAt(0)==="@"?(window.RC_ANIMS||[])[+r.slice(1)]:null;if(!a)return;if(window.EU_DESEMPACA)EU_DESEMPACA(a);' +
+    'var par=img.offsetParent||document.body,w=img.offsetWidth,h=img.offsetHeight,cv=document.createElement("canvas");cv.width=w*2;cv.height=h*2;cv.title="Toca para parar";' +
+    'cv.style.cssText="position:absolute;left:"+img.offsetLeft+"px;top:"+img.offsetTop+"px;width:"+w+"px;height:"+h+"px;cursor:pointer;z-index:2";par.appendChild(cv);img.style.visibility="hidden";' +
+    'var x=cv.getContext("2d"),me={img:img,cv:cv},im=fondo(img.getAttribute("data-an-v")),t=img.getAttribute("data-an-t")||"",s=img.getAttribute("data-an-s")||"",dur=Math.max(8000,s.length*91,a.dur||0),t0=performance.now(),hab=0,acabo=0;act=me;' +
+    'function fin(){if(hab&&acabo&&act===me)setTimeout(function(){if(act===me)para()},1500)}' +
+    '(function cuadro(){if(act!==me)return;var p=Math.min(1,(performance.now()-t0)/dur);x.clearRect(0,0,cv.width,cv.height);DG_PINTA(x,a,im,0,0,cv.width,cv.height,p);if(p<1)requestAnimationFrame(cuadro);else{acabo=1;fin()}})();' +
+    'V=V||voz();if(V&&window.speechSynthesis&&(t||s)){var u=new SpeechSynthesisUtterance(t+". "+s);u.voice=V;u.lang="es-ES";u.onend=u.onerror=function(){hab=1;fin()};speechSynthesis.speak(u)}else hab=1})})();<\/script>';
   if (ED && ED.registrar) ED.registrar({
-    post: function (h, pg, C, modo) {
+    post: function (h, pg, C, modo, ctx) {
       if (!UNA || !pg || NO_UNA.test(pg.tipo || '') || typeof h !== 'string' || h.indexOf('data:') < 0) return h;
-      return h.replace(RE_IMG, function (tag, src) {
-        var n = UNA.m.get(src);
-        if (n == null) { UNA.m.set(src, pg.num); return tag; }
-        return '<div style="font-size:.85em;font-style:italic;opacity:.75;padding:2mm 0;text-align:center">' + (n === pg.num ? 'Igual que la imagen de arriba' : 'Igual que la imagen de la pág. ' + n) + '</div>';
+      var src = [], dec = [];
+      h.replace(RE_IMG, function (tag, s) { src.push(s); return tag; });
+      if (!src.length) return h;
+      src.forEach(function (s) {
+        if (!UNA.m.has(s)) { UNA.m.set(s, pg.num); dec.push({ s: s, x: ESC_SRC.get(s) }); return; }
+        var o = otraDe(s); if (o) { UNA.m.set(o.s, pg.num); dec.push({ s: o.s, x: { e: o.e } }); return; }
+        dec.push({ n: UNA.m.get(s) });
+      });
+      /* 1-12-2026: si ninguna imagen de la hoja puede salir (todas ya salieron y su escena no tiene otro momento), la hoja se queda como estaba */
+      if (!dec.some(function (d) { return d.s; })) return h;
+      var web = modo === 'web' && WEB && ctx && ctx.pages === WEB.pages, i = 0;
+      return h.replace(RE_IMG, function (tag, s) {
+        var d = dec[i++]; if (!d) return tag;
+        if (!d.s) return '<div style="font-size:.85em;font-style:italic;opacity:.75;padding:2mm 0;text-align:center">' + (d.n === pg.num ? 'Igual que la imagen de arriba' : 'Igual que la imagen de la pág. ' + d.n) + '</div>';
+        var t = d.s === s ? tag : tag.split(s).join(d.s), e = d.x && d.x.e;
+        if (web && e && e.anim && !/data-rc-img=/.test(t)) {
+          var ref = refAnim(e.anim, ctx);
+          if (typeof ref === 'string' && ref.charAt(0) === '@') t = '<img data-an="' + ref + '" data-an-v="' + esc(e.vista || '') + '" data-an-t="' + esc(String(e.t || '')) + '" data-an-s="' + esc(String(e.texto || '')) + '" title="▶ Toca para ver la animación con voz"' + t.slice(4);
+        }
+        return t;
       });
     }
   });
