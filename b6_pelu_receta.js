@@ -1271,6 +1271,10 @@
   if (ED && ED.registrar) ED.registrar({
     post: function (h, pg, C, modo) {
       if (!UNA || !pg || NO_UNA.test(pg.tipo || '') || typeof h !== 'string' || h.indexOf('data:') < 0) return h;
+      /* 1-12-2026 (Fátima: «quedan hojas vacías, no se ve la animación»): si TODAS las imágenes de la hoja ya salieron antes
+         (las fichas de colorimetría con el mismo maniquí), la hoja se queda como estaba: quitarlas la dejaba sin dibujo y a medias */
+      var todas = 0, vistas = 0; h.replace(RE_IMG, function (tag, src) { todas++; if (UNA.m.has(src)) vistas++; return tag; });
+      if (todas && vistas === todas) return h;
       return h.replace(RE_IMG, function (tag, src) {
         var n = UNA.m.get(src);
         if (n == null) { UNA.m.set(src, pg.num); return tag; }
