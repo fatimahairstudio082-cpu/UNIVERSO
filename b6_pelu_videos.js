@@ -25,7 +25,9 @@
     pe_u_c_basicos: [
       /* 25-10-2026 (Fátima, vídeos de Pexels con su voz): lavado antes de cortar y corte en la línea guía */
       ['clases/lavado.mp4', 'Clase en vídeo · Lavado del cabello', 'Antes de cortar, el cabello se lava. El cabello debe estar mojado para cortarlo.'],
-      ['clases/seccionados_nivel1.mp4', 'Cinco técnicas de seccionado', 'Cinco técnicas de seccionado para empezar: en V invertida, curvo, en punta, horizontal en capas y vertical con graduación. En todas, el cabello cae hacia abajo, a 0°.'],
+      /* 1-12-2026 (Fátima: «el de 0 grados nunca puede estar en vertical»): fuera del curso; su técnica 5 es «vertical con graduación» a 0°.
+         El vídeo se queda en referencias/curso/clases/ (no se borra); hay que rehacerlo con las cuatro técnicas y su voz.
+      ['clases/seccionados_nivel1.mp4', 'Cinco técnicas de seccionado', 'Cinco técnicas de seccionado para empezar: en V invertida, curvo, en punta, horizontal en capas y vertical con graduación. En todas, el cabello cae hacia abajo, a 0°.'], */
       ['clases/corte_cuadrado.mp4', 'Clase en vídeo · Corte cuadrado', 'Corte básico cuadrado, sin elevación: todo a 0° y la misma medida en cada mechón. Delante se empareja con el de atrás.'],
       ['clases/maniqui_linea_guia.mp4', 'Clase en vídeo · Línea guía en el maniquí', 'La línea guía va en la nuca, a 0°. Cada mechón se baja a esa misma línea y se corta con la tijera en horizontal.'],
       ['clases/guia_corte.mp4', 'Clase en vídeo · Corte en la línea guía', 'La línea guía va en la nuca, a 0°. Cada mechón que se agarra se corta a 0° y de esa misma medida, para que el corte quede parejo.']
