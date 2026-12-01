@@ -222,7 +222,10 @@
     if (window.EU_CORTES) window.EU_CORTES.familias().forEach(function (fa) { if (/^cab_/.test(fa.id) && !window.EU_PELU_CABALLERO) return; try { out.push(unidadCorte(fa)); } catch (e) { } });
     [1, 2, 3, 4].forEach(function (b) { out = out.concat(bloques[b]); });
     /* 22-10-2026 (Fátima): sin la unidad «El salón como negocio» (F.neg sigue definida, no se muestra) */
-    bloques[8].forEach(function (u) { if (!/^Regalo · /.test(u.t || '')) u.t = 'Regalo · ' + u.t; u.regalo = true; out.push(u); });
+    /* 1-12-2026 (Fátima: «el regalo de cejas y pestañas no tiene su clase, ni vídeos ni animación; solo imágenes de la biblioteca:
+       vamos a quitarla»): el bloque Regalo (Cejas y Pestañas del cerebro, bloques[8]) ya no entra en el libro ni en el curso.
+       Las unidades siguen en el cerebro; no se borra nada. Antes:
+       bloques[8].forEach(function (u) { if (!/^Regalo · /.test(u.t || '')) u.t = 'Regalo · ' + u.t; u.regalo = true; out.push(u); }); */
     if (EST) { var e = bloques[9]; if (e.length) e[0].mods = M.est; out = out.concat(e); }
     return out;
   }
