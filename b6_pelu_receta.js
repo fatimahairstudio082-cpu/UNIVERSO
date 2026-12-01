@@ -345,12 +345,13 @@
     D.img = D.img || {}; D.anim = D.anim || {};
     cortesAuto();
     var fotosUsadas = {};
-    Object.keys(R).forEach(function (k) {
+    /* 1-12-2026: las variantes solo las que lleva el libro de este curso (D._var), en su orden, detrás de las demás clases */
+    Object.keys(R).filter(function (k) { return !R[k].var; }).concat((D._var || []).filter(function (k) { return R[k]; })).forEach(function (k) {
       var r = R[k], P = pasos(k); if (!P.length) return;
       var M0 = null, iL = -1, L = null;
       D.modulos.some(function (M) { return M.lecciones.some(function (l, i) { if (l.id === M.id + r.lec) { M0 = M; iL = i; L = l; return true; } return false; }); });
       if (!L && r.tras) [].concat(r.tras).some(function (tr) { return D.modulos.some(function (M) { return M.lecciones.some(function (l, i) { if (l.id === M.id + tr) { M0 = M; iL = i; return true; } return false; }); }); });
-      if (!L && !M0 && r.modulo) D.modulos.some(function (M) { if (M.id !== r.modulo) return false; M0 = M; iL = -1; M.lecciones.forEach(function (l, i) { if (/__(video|bienvenida|clase\d+)$/.test(l.id) && i === iL + 1) iL = i; }); return true; });
+      if (!L && !M0 && (r.modulo || r.varMod)) D.modulos.some(function (M) { if (M.id !== (r.modulo || r.varMod)) return false; M0 = M; iL = -1; M.lecciones.forEach(function (l, i) { if (/__(video|bienvenida|clase\d+)$/.test(l.id) && i === iL + 1) iL = i; }); return true; });
       if (!M0) return;
       Object.keys(P.E.fondos || {}).forEach(function (v) { D.img['dg_' + v] = D.img['dg_' + v] || P.E.fondos[v]; });
       if (P.some(function (p) { return p.e && p.e.tipo && /^cuenta/.test(p.e.tipo); })) { var EJ = ejemplosE(); Object.keys(EJ.fondos || {}).forEach(function (v) { D.img['dg_' + v] = D.img['dg_' + v] || EJ.fondos[v]; }); }
@@ -377,6 +378,8 @@
       L.receta = 1; L._rk = k;
       if (r.k === 'corte' && D._practicas) { L.practica = k; D.galeria = '(' + galeriaRuntime.toString() + ')();'; }   /* 16-11-2026: «Mis prácticas» en cada lección de corte */
     });
+    /* 1-12-2026 (Fátima: «numeración corrida»): cada lección de corte, «Corte n · nombre», en el orden del curso (el mismo del libro) */
+    var nCc = 0; D.modulos.forEach(function (M) { M.lecciones.forEach(function (L) { if (L.receta && R[L._rk] && R[L._rk].k === 'corte') L.t = 'Corte ' + (++nCc) + ' · ' + R[L._rk].n; }); });
     /* «que no hayan repeticiones de imágenes»: la foto que ya enseña una receta no se vuelve a poner en las lecciones «Galería» */
     D.modulos.forEach(function (M) {
       var gal = M.lecciones.filter(function (l) { return /__galeria\d+$/.test(l.id); });
@@ -467,7 +470,8 @@
            fotos que ya enseña y la lámina «A continuación» nombra la lección que de verdad viene después */
         var GW = window.EU_PELU_GALERIA;
         if (activo(cfg) && GW && GW.ponerCurso && /^(si|huecos)$/.test(String((cfg.acab || {}).galeria || ''))) { try { GW.ponerCurso(X); } catch (e) { console.warn('Receta · galería', e); } }
-        if (activo(cfg)) X._practicas = ((cfg.acab || {}).practicas) !== 'no';   /* 16-11-2026: «Mis prácticas» en el curso */
+        if (activo(cfg)) X._practicas = ((cfg.acab || {}).practicas) !== 'no';
+        if (activo(cfg)) X._var = ((res && res.pages) || []).filter(function (q) { return q.tipo === 'pe_clase' && q.parte === 1 && R[q.rec] && R[q.rec].var; }).map(function (q) { return q.rec; });   /* 1-12-2026: las variantes de cortes que lleva el libro, en su orden */   /* 16-11-2026: «Mis prácticas» en el curso */
         return activo(cfg) ? transiciones(curso(X)) : X;
       });
     };
@@ -492,7 +496,7 @@
       '<div><b>Secciones:</b> ' + (R0.oblicua ? 'oblicuas' : R0.liso ? 'horizontales (liso extremo)' : 'según su línea') + ' · <b>Lateral:</b> dividido de oreja a oreja</div>' +
       (R0.fleco === 'lado' ? '<div><b>Flequillo:</b> de lado, sacado en triángulo y cortado en triángulo, más abajo de los ojos</div>' : R0.fleco === 'pollina' ? '<div><b>Pollina:</b> recta, al ras de la ceja</div>' : '') +
       (R0.nivelar ? '<div><b>Delante:</b> se empareja con la línea de atrás (no se saca guía bajo la nariz)</div>' : R0.altura && R0.fleco !== 'lado' ? '<div><b>Guía del frente:</b> a 0°, ' + esc(ALT_N[R0.altura] || R0.altura) + '</div>' : '') +
-      (R0.linea ? '<div><b>Línea de corte:</b> ' + (R0.linea === 'recta' ? 'recta (queda cuadrado)' : R0.linea === 'v' ? 'en V (queda en punta)' : R0.linea === 'u' ? 'en U' : R0.linea === 'a' ? 'en A (V invertida)' : 'redondeada') + '</div>' : '') +
+      (R0.linea ? '<div><b>Línea de corte:</b> ' + (R0.linea === 'recta' ? 'recta (queda cuadrado)' : R0.linea === 'v' ? 'en V (queda en punta)' : R0.linea === 'u' ? 'en U' : R0.linea === 'a' ? 'en A (V invertida)' : R0.linea !== 'redondeada' && V_FORMA[R0.linea] ? minF(R0.linea) : 'redondeada')   /* 1-12-2026: también semirredonda, semi-U, semi-V y diagonales */ + '</div>' : '') +
       '<div><b>Acabado:</b> ' + (R0.desg ? 'desgrafilado' : 'recto') + '</div>');
   }
   /* ficha del tinte: la de su técnica en el Cerebro del Estudio */
@@ -643,6 +647,83 @@
       }
     });
   }
+  /* ─────────── 1-12-2026 (Fátima: «los cortes se renderizan con el laboratorio y la creación de corte, para que cada escena y cada
+     imagen sea de cada corte»; «corte redondo con capa, semirredondo, en V, semi-V, con pollina… cada uno su clase, numerado, sin
+     repetir»; «cada cosa en su lugar»; «el libro se arma según las hojas que coloque»): VARIANTES de los cortes. Cada variante es un
+     corte de «Crear mi corte» (EU_DIAGRAMA.libre) con las formas de atrás y los flequillos que ya tiene el motor y, con elevación, las
+     numeraciones del Laboratorio (EU_LAB_CORTES.generar, en rampa, guía móvil). Cada una es una clase completa (como las del catálogo:
+     receta, Cómo queda y cierre), en el libro y en el curso. Sin repetir: una huella con la numeración, la forma, el flequillo, la guía
+     y el cabello; ninguna igual a un corte del catálogo ni a otra variante. Cada nivel la suya: Principiante (todo a 0°, en horizontal,
+     a la línea de la guía) en «Cortes básicos»; Intermedio (con elevación) en «En V y en U», «En capas» y «Flequillos»; Avanzado y
+     Profesional también liso extremo, desgrafilado, coronilla, guía mixta y emparejado hacia atrás en «Laboratorio». Las hojas que
+     se eligen deciden cuántas: cada variante ocupa hojas de relleno de su unidad (actividades, apuntes, láminas, hojas visuales, «En el
+     salón» de más y diagramas de variantes de técnica), nunca las de otra unidad; todos los cortes del catálogo siguen entrando.
+     cfg.acab.variantes = 'no' las apaga. ─────────── */
+  var V_FORMA = { recta: 'Recto (cuadrado)', redondeada: 'Redondeado', semirredondo: 'Semirredondo', u: 'En U', semi_u: 'En semi-U', v: 'En V', semi_v: 'En semi-V',
+    a: 'En A (V invertida)', diag_delante: 'Diagonal hacia delante', diag_atras: 'Diagonal hacia atrás' };
+  var V_POLL = { '': 'recta', v: 'en V', semi_v: 'en semi-V', u: 'en U', semi_u: 'en semi-U', redondeada: 'redondeada', semirredondo: 'semirredonda' };
+  function minF(f) { var t = V_FORMA[f] || ''; return t.charAt(0).toLowerCase() + t.slice(1); }   /* «en V», «recto (cuadrado)» */
+  var V_FORMAS = ['semirredondo', 'semi_u', 'semi_v', 'a', 'diag_delante', 'diag_atras', 'recta', 'redondeada', 'u', 'v'];
+  function nivelLibro(cfg) { var v = String(((cfg && cfg.op) || {}).nivel || ''); if (/^[123]$/.test(v)) return +v; return { pri: 1, sec: 2, bach: 3 }[cfg && cfg.nivel] || 3; }
+  function firmaV(R0) {
+    var DG = window.EU_DIAGRAMA, fl = R0.fleco || '', fa = R0.flecoAltura || (fl === 'pollina' ? 'cejas' : fl === 'lado' ? 'ojo' : R0.flecoForma ? 'nariz' : '');
+    var pl = [R0.capas.pila || [], (R0.frente || {}).pila || [], (R0.lateral || {}).pila || []], cero = pl.every(function (a) { return a.every(function (g) { return !+g; }); });
+    /* todo a 0°: el número de capas y las guías no cambian el corte (cada mechón a la línea de la guía) */
+    return [cero ? '0' : pl[0].join(','), cero ? '0' : pl[1].join(','), cero ? '0' : pl[2].join(','), cero ? '' : (R0.guias || []).join(''),
+      DG && DG.lineaDe ? DG.lineaDe(R0) : R0.linea || '', R0.liso ? 1 : 0, /^(liso_extremo|rizado|afro)/.test(R0.cab || '') ? R0.cab : '', fl, R0.flecoForma || '', R0.flecoLinea || '', fa, R0.desg ? 1 : 0,
+      R0.coronilla ? 1 : 0, R0.emparejar || 'delante', R0.largo || ''].join('|');
+  }
+  var FIRMAS_CAT = null;
+  function firmasCatalogo() {
+    if (FIRMAS_CAT) return FIRMAS_CAT;
+    var DG = window.EU_DIAGRAMA, CO = window.EU_CORTES, f = {}; if (!DG || !CO || !CO.lista) return f;
+    CO.lista().forEach(function (c) { try { var R0 = DG.receta(c.id); if (R0) f[firmaV(R0)] = c.n; } catch (e) { /* sin receta */ } });
+    return (FIRMAS_CAT = f);
+  }
+  var PILAS = null;
+  function pilasLab() {
+    if (PILAS) return PILAS;
+    var LB = window.EU_LAB_CORTES, out = [], vis = {};
+    try { if (LB && LB.generar) LB.generar({ cantidad: 60, capasMin: 7, capasMax: 7, gMin: 0, gMax: 180, paso: 15, orden: 'rampa', guia: 'movil', semilla: 7 }).cortes.forEach(function (c) {
+      var k = c.capas.join(','); if (vis[k] || !c.capas.some(function (g) { return g > 0; })) return; vis[k] = 1; out.push(c.capas.slice()); }); } catch (e) { out = []; }
+    return out.length ? (PILAS = out) : out;
+  }
+  function nomPila(p) { return p.join('·') + '°'; }
+  function nomFleco(o) {
+    var AL = (window.EU_DIAGRAMA && EU_DIAGRAMA.ALTURAS) || {}, al = o.flecoAltura && AL[o.flecoAltura] ? ' ' + AL[o.flecoAltura].n : '';
+    return o.fleco === 'pollina' ? ' · pollina ' + V_POLL[o.flecoLinea || ''] + al : o.fleco === 'lado' ? ' · flequillo de lado' + al : o.fleco === 'cortina' ? ' · flequillo cortina' + al : '';
+  }
+  /* candidatos de una unidad, en el orden en que entran (los más distintos primero) */
+  function candidatos(uid, niv) {
+    var L = [], Z = [0, 0, 0, 0, 0, 0, 0], P = pilasLab(), ip = { pe_u_c_capas: 12, pe_u_c_flequillos: 30, pe_u_c_lab: 48 }[uid] || 0,   /* cada unidad empieza en otra numeración del Laboratorio */ pila = function () { var p = P[ip % Math.max(1, P.length)]; ip++; return p; };
+    var flecos = [{ fleco: 'pollina', flecoAltura: 'cejas' }, { fleco: 'lado', flecoAltura: 'ojo' }, { fleco: 'cortina', flecoAltura: 'nariz' }];
+    var add = function (o, nv, txt) { if (nv <= niv && o.capas && o.capas.length) L.push({ o: o, nv: nv, d: txt }); };
+    if (uid === 'pe_u_c_basicos') {
+      var T0 = 'Sin elevación: todo a 0°, en secciones horizontales; la guía de la nuca se corta y cada mechón se lleva a esa misma línea. Delante se empareja con la línea de atrás.';
+      V_FORMAS.forEach(function (f) { add({ n: V_FORMA[f] + ' sin elevación', capas: Z, linea: f }, 1, T0 + ' Línea de atrás: ' + minF(f) + '.'); });
+      flecos.forEach(function (x) { V_FORMAS.forEach(function (f) { var o = Object.assign({ capas: Z, linea: f }, x); o.n = V_FORMA[f] + ' sin elevación' + nomFleco(o); add(o, 1, T0 + ' Línea de atrás: ' + minF(f) + '.' + nomFleco(o).replace(' · ', ' Con ') + '.'); }); });
+      ['v', 'semi_v', 'u', 'semi_u', 'redondeada', 'semirredondo'].forEach(function (pl, i) { ['cejas', 'ojo'].forEach(function (al, j) {
+        var f = V_FORMAS[(i * 2 + j) % V_FORMAS.length], o = { capas: Z, linea: f, fleco: 'pollina', flecoLinea: pl, flecoAltura: al }; o.n = V_FORMA[f] + ' sin elevación' + nomFleco(o);
+        add(o, 1, T0 + ' Línea de atrás: ' + minF(f) + '.' + nomFleco(o).replace(' · ', ' Con ') + '.'); }); });
+      return L;
+    }
+    var TE = 'Con elevación: secciones verticales (en cabello liso extremo, horizontales); cada capa, de la nuca hacia arriba, a su elevación con guía móvil.';
+    if (uid === 'pe_u_c_vu') ['v', 'semi_v', 'u', 'semi_u'].concat(['v', 'semi_v', 'u', 'semi_u']).concat(['v', 'semi_v', 'u', 'semi_u']).forEach(function (f) { var p = pila(); add({ n: V_FORMA[f] + ' con capas ' + nomPila(p), capas: p, linea: f }, 2, TE + ' Línea de atrás: ' + minF(f) + '.'); });
+    if (uid === 'pe_u_c_capas') for (var i = 0; i < 18; i++) { var f = ['recta', 'redondeada', 'semirredondo', 'a', 'diag_delante', 'diag_atras'][i % 6], p = pila(); add({ n: V_FORMA[f] + ' con capas ' + nomPila(p), capas: p, linea: f }, 2, TE + ' Línea de atrás: ' + minF(f) + '.'); }
+    if (uid === 'pe_u_c_flequillos') for (var j = 0; j < 18; j++) { var f2 = V_FORMAS[j % V_FORMAS.length], p2 = pila(), o2 = Object.assign({ capas: p2, linea: f2 }, flecos[j % 3]); o2.n = V_FORMA[f2] + ' con capas ' + nomPila(p2) + nomFleco(o2); add(o2, 2, TE + ' Línea de atrás: ' + minF(f2) + '.' + nomFleco(o2).replace(' · ', ' Con ') + '.'); }
+    if (uid === 'pe_u_c_lab') for (var k = 0; k < 25; k++) {
+      var f3 = V_FORMAS[k % V_FORMAS.length], p3 = pila(), t = k % 5, o3 = { capas: p3, linea: f3 }, nm = V_FORMA[f3] + ' con capas ' + nomPila(p3), d3 = TE, nv3 = 3;
+      if (t === 0) { o3.part = 'horizontal'; nm += ' · liso extremo (horizontal)'; d3 = 'Cabello liso extremo: secciones horizontales; cada capa a su elevación con guía móvil.'; nv3 = 2; }
+      else if (t === 1) { o3.acabado = 'desgrafilado'; nm += ' · desgrafilado'; d3 = TE + ' Acabado desgrafilado.'; }
+      else if (t === 2) { o3.coronilla = true; nm += ' · coronilla △'; d3 = TE + ' Coronilla en triángulo, con secciones oblicuas.'; }
+      else if (t === 3) { o3.guias = p3.map(function (g, x) { return x % 2 ? 'f' : 'm'; }); nm += ' · guía mixta'; d3 = 'Con elevación, en secciones verticales; las capas alternan guía móvil y guía fija.'; }
+      else { o3.emparejar = 'atras'; nm += ' · emparejado hacia atrás'; d3 = TE + ' Al emparejar, el de delante se lleva hacia atrás.'; }
+      o3.n = nm; add(o3, nv3, d3 + ' Línea de atrás: ' + minF(f3) + '.');
+    }
+    return L;
+  }
+  /* la clave de una variante sale de su huella: la misma variante es la misma clave en todos los libros (y su caché) */
+  function claveV(s) { var h1 = 0x811c9dc5; for (var i = 0; i < s.length; i++) h1 = Math.imul(h1 ^ s.charCodeAt(i), 16777619); return 'var_' + (h1 >>> 0).toString(36); }
   function libro(res) {
     var cfg = res && res.C && res.C.cfg;
     if (!res || !res.pages || !cfg || cfg.materia !== 'pelu' || !LIBROS.test(String(cfg.prod || 'libro'))) return res;
@@ -735,11 +816,53 @@
         });
       });
     } catch (eF) { console.warn('pelu receta · cortes sin hoja', eF); }
+    /* 1-12-2026: las VARIANTES (ver candidatos): detrás de las clases del catálogo de su unidad, ocupando hojas de relleno de esa
+       misma unidad; cada variante entra solo si caben todas sus hojas (clase, receta y cierre) */
+    var varLib = [];
+    try {
+      var DGv = window.EU_DIAGRAMA, CO2 = window.EU_CORTES, nivL = nivelLibro(cfg), cierreOn = !!window.EU_PELU_CIERRE && ((cfg.acab || {}).cierre) !== 'no';
+      var REL = { apuntes: 1, esc_lamina: 2, actividad: 3, vis: 4, pe_salon: 5, pe_diagrama: 6 };
+      if (((cfg.acab || {}).variantes) !== 'no' && DGv && DGv.libre && DGv.construirYa) {
+        var fCat = firmasCatalogo(), fVis = {}, fuera = [];
+        (res.unidades || []).forEach(function (u) {
+          if (!u || !/^pe_u_c_/.test(u.id || '')) return;
+          var pos = -1, ref = null, rel = [], visto1 = {};
+          out.forEach(function (q, i) {
+            if (!q.u || q.u.id !== u.id) return; if (!ref) ref = q; if (q.tipo === 'pe_clase') pos = i;
+            var t = q.tipo, pr = REL[t]; if (!pr) return;
+            if ((t === 'actividad' || t === 'pe_salon') && !visto1[t]) { visto1[t] = 1; return; }   /* la primera actividad y el primer «En el salón» se quedan */
+            if (t === 'pe_diagrama' && !(q.dg && q.dg.k === 'var')) return;   /* solo los diagramas de variantes de técnica */
+            rel.push(q);
+          });
+          if (!ref || pos < 0 || !rel.length) return;
+          rel.sort(function (a, b) { return REL[a.tipo] - REL[b.tipo]; });
+          var cand = candidatos(u.id, nivL); if (!cand.length) return;
+          var catLecs = ((CO2 && CO2.lista && CO2.lista(u.id.slice(7))) || []).map(function (c) { return '__' + c.id; }).reverse(), prevLec = null, libres = rel.length;
+          for (var ci = 0; ci < cand.length && libres > 0; ci++) {
+            var o = Object.assign({}, cand[ci].o), R0 = null; try { R0 = DGv.libre(o); } catch (eL) { R0 = null; } if (!R0) continue;
+            var fv = firmaV(R0); if (fCat[fv] || fVis[fv]) continue;
+            var k = claveV(fv);
+            if (!R[k]) R[k] = { k: 'corte', var: 1, n: o.n, lec: '__' + k, receta: (function (oo) { return function (DG) { return DG.libre(oo); }; })(o), d: cand[ci].d, fotos: {}, nv: cand[ci].nv };
+            if (hecho[k] || !pasos(k).length) continue;
+            var pv = prov.length, out0 = out; out = []; poner(k, ref); var nuevas = out; out = out0;
+            var coste = nuevas.length + (cierreOn ? 1 : 0);
+            if (!nuevas.length || coste > libres) { delete hecho[k]; prov.length = pv; break; }   /* no cabe: la unidad no lleva más */
+            fVis[fv] = 1; out.splice.apply(out, [pos + 1, 0].concat(nuevas)); pos += nuevas.length; libres -= coste;
+            for (var x = 0; x < coste; x++) { var q0 = rel.shift(); fuera.push(q0); if (q0.num != null) quitadas[q0.num] = 1; }
+            R[k].varMod = u.id; R[k].tras = (prevLec ? [prevLec] : []).concat(catLecs); prevLec = R[k].lec; varLib.push(k);
+          }
+        });
+        if (fuera.length) out = out.filter(function (q) { return fuera.indexOf(q) < 0; });
+      }
+    } catch (eV) { console.warn('pelu receta · variantes', eV); }
+    res._variantes = varLib;
     prov.forEach(function (q) { delete q.num; });
     if (!Object.keys(hecho).length) { if (Md) Md.fin(); sinRepetir(res.pages); return res; }
     /* una foto distinta por clase, en el orden del libro, la misma que la lección del curso cuando no se repite */
     var usadas = {}, sig = null;
-    for (var i = out.length - 1; i >= 0; i--) { if (out[i].tipo === 'pe_clase') { out[i].sig = sig; if (out[i].parte === 1) sig = R[out[i].rec].n; } }
+    /* 1-12-2026 (Fátima: «numeración corrida»): cada clase de corte del libro lleva su número en el orden del libro, «Corte n · nombre» */
+    var nCorte = 0; out.forEach(function (q) { if (q.tipo === 'pe_clase' && q.parte === 1 && R[q.rec] && R[q.rec].k === 'corte') q.nc = ++nCorte; });
+    for (var i = out.length - 1; i >= 0; i--) { if (out[i].tipo === 'pe_clase') { out[i].sig = sig; if (out[i].parte === 1) sig = (out[i].nc ? 'Corte ' + out[i].nc + ' · ' : '') + R[out[i].rec].n; } }
     out.forEach(function (p) {
       if (p.tipo !== 'pe_clase' || p.parte !== 1) return;
       var f = fotoDe(pasos(p.rec), usadas);
@@ -781,6 +904,7 @@
       var h = Md.hueco(q, res); if (!h || h.libre < 45) return;
       while (q.sh > -0.6) { q.sh = Math.round((q.sh - 0.1) * 10) / 10; if (!cabe(q)) { q.sh = Math.round((q.sh + 0.1) * 10) / 10; break; } }
     });
+    var ncAct = 0; out.forEach(function (q) { if (q.tipo !== 'pe_clase') return; if (q.parte === 1) ncAct = q.nc || 0; else if (ncAct && R[q.rec] && R[q.rec].k === 'corte') q.nc = ncAct; });
     /* páginas y solucionario renumerados */
     var mapa = {};
     out.forEach(function (p, i) { if (p.num != null && !quitadas[p.num]) mapa[p.num] = i + 1; });
@@ -1071,7 +1195,7 @@
       var hF = Math.round((alto ? (ver ? 62 : 76) : 46) * sh);
       /* 30-11-2026 (Fátima, su lámina de revista: resultado arriba de frente, de lado y de atrás, y debajo los pasos numerados con su imagen;
          «mi imagen no es necesaria, que se entienda su animación»): el resultado o «Cómo se hace» abre la hoja; sin la foto de referencia */
-      return H.cabecera(C, pg) + kick((pg.u && pg.u.t ? pg.u.t + ' · ' : '') + 'Clase') + H.h1(C, esc(r.n)) +
+      return H.cabecera(C, pg) + kick((pg.u && pg.u.t ? pg.u.t + ' · ' : '') + 'Clase') + H.h1(C, esc((pg.nc ? 'Corte ' + pg.nc + ' · ' : '') + r.n)) +
         resul + como +
         '<div style="font-size:.98em;line-height:1.55;margin-top:3mm">' + esc(texto) + '</div>' + ficha + ver +
         (web && r.k === 'corte' && practicasActivo(C) ? '<div data-practicas="1" data-clave="' + esc((C.titulo || '') + '|' + pg.rec) + '" data-titulo="' + esc(r.n) + '"></div>' : '') + H.folio(C, pg);   /* 16-11-2026: «Mis prácticas» (solo web) */
@@ -1101,7 +1225,7 @@
     var prac = qs.length ? caja(T, 'Práctica', '<ol style="margin:0;padding-left:5mm">' + qs.map(function (p) { return '<li style="margin:0 0 1mm">' + esc(p.q.e) + ' <i>(' + p.q.o.map(function (o, i) { return String.fromCharCode(97 + i) + ') ' + esc(o); }).join(' · ') + ')</i></li>'; }).join('') + '</ol><div style="margin-top:1mm;opacity:.8">Respuestas: ' + qs.map(function (p, i) { return (i + 1) + String.fromCharCode(97 + p.q.c); }).join(' · ') + '</div>') : '';
     var rec = r.cer && ult ? recomTinte(r.cer, T, r.quitaRec) : '';
     var luego = pg.sig && ult ? '<div style="margin-top:4mm;padding:2.5mm 4mm;border-radius:' + rad + 'px;background:' + T.acc + ';color:#fff;font-weight:700">A continuación · ' + esc(pg.sig) + '</div>' : '';
-    return H.cabecera(C, pg) + kick(r.n + ' · Paso a paso') + H.h1(C, 'La receta, paso a paso' + (pg.hojas > 1 ? ' · ' + pg.hoja + ' de ' + pg.hojas : '')) + lista + prac + rec + luego + H.folio(C, pg);
+    return H.cabecera(C, pg) + kick((pg.nc ? 'Corte ' + pg.nc + ' · ' : '') + r.n + ' · Paso a paso') + H.h1(C, 'La receta, paso a paso' + (pg.hojas > 1 ? ' · ' + pg.hoja + ' de ' + pg.hojas : '')) + lista + prac + rec + luego + H.folio(C, pg);
   }
   if (ED && ED.registrar) ED.registrar({
     paginas: { pe_clase: paginaClase },
@@ -1130,5 +1254,5 @@
   }
   if (!engancharLibro()) (function espera(n) { if (!engancharLibro() && n < 200) setTimeout(function () { espera(n + 1); }, 300); })(0);
 
-  window.EU_PELU_RECETA = { R: R, curso: curso, pasos: pasos, hojas: hojas, transiciones: transiciones, libro: libro };
+  window.EU_PELU_RECETA = { R: R, curso: curso, pasos: pasos, hojas: hojas, transiciones: transiciones, libro: libro, variantes: { candidatos: candidatos, firma: firmaV } };
 })();
