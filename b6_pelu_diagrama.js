@@ -2378,6 +2378,7 @@
     construirConYa: function (fn) { return armar(fn, fondosYa()); },
     receta: receta, desdeGuia: desdeGuia, libre: libre, medidasDe: function (o) { return medDe(o && o.capas && o.capas.pila ? o : libre(o)); }, construir: construir, fondos: fondos, pinta: pinta,
     construirYa: construirYa, fondosYa: fondosYa, foto: foto, fotoDoble: fotoDoble, divSrc: divSrc,
+    lineaDe: lineaDe,   /* 1-12-2026: la forma de atrás de una receta (huella de las variantes de b6_pelu_receta.js) */
     /* código del reproductor para el curso descargado (sin dependencias) */
     js: function () { return 'window.CURSO_ANIM={pinta:(' + pinta.toString() + ')};'; }
   };
