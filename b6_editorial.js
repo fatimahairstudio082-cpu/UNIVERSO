@@ -129,7 +129,8 @@
       if (panel !== false) this.construirPanel();
       this.programar();
     }
-    programar() { var yo = this; clearTimeout(this._t); this._t = setTimeout(function () { yo.generar(); }, 160); }
+    /* 1-12-2026 (Fátima: «se queda congelado»): mientras se arma un libro grande se ve un aviso, para que no parezca colgado */
+    programar() { var yo = this; clearTimeout(this._t); this.aviso('Armando el libro… puede tardar unos segundos'); this._t = setTimeout(function () { yo.generar(); }, 160); }
 
     generar() {
       var t0 = performance.now(), yo = this, A = this.cfg.acab || {};

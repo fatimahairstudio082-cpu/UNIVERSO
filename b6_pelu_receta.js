@@ -509,6 +509,33 @@
   /* 27-11-2026 (Fátima: «cada cuadrícula con su animación, su imagen, su explicación… el paso a paso como una receta»): la misma
      escena del paso que enseña el curso, en pequeño (340 px, JPEG 0,7: unos 200 ppp a su tamaño impreso) para que el libro no pese; caja de alto fijo para medir */
   var MINI = {};
+  /* medidas recordadas (ver cabe en libro) */
+  var MEDIDAS = {}, nMed = 0;
+  function huellaM(s) { var h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return s.length + ':' + (h1 >>> 0) + ':' + (h2 >>> 0); }
+  function sinU(k, v) { return k === 'u' && v && typeof v === 'object' ? v.id : v; }   /* la unidad, por su id */
+  function claveP(x) { return x.rec + ':' + x.parte + ':' + x.de + '-' + x.a + ':' + (x.sh || 0) + ':' + (x.num || ''); }
+  /* lo que cambia cómo se ve una hoja de clase: el papel, la letra, las letras ya cargadas y el dibujo de dos hojas de muestra
+     (plantilla, colores, tamaños…). El título, la autoría o el número de páginas no cambian estas hojas: no obligan a medir de nuevo */
+  function firmaLibro(res, pages) {
+    var C = res.C, letras = 0; try { document.fonts.forEach(function (f) { if (f.status === 'loaded') letras++; }); } catch (e) { }
+    var base = [C.papel.w, C.papel.h, C.fs, C.T && C.T.id, C.mat, C.cfg && C.cfg.prod, letras].join('|'), p0 = null, k0 = null;
+    pages.some(function (p) { var k = claveDe(p); if (k && R[k] && pasos(k).length > 1) { p0 = p; k0 = k; return true; } return false; });
+    if (!k0) { var cfg = Object.assign({}, C.cfg); delete cfg.paginas; return huellaM(base + '|' + JSON.stringify(cfg)); }
+    /* las muestras se dibujan con un título y una autoría fijos: salen en el pie en una sola línea recortada (no cambian el alto) */
+    var Cm = Object.assign({}, C, { titulo: 'Muestra', cfg: Object.assign({}, C.cfg, { titulo: 'Muestra', autor: 'Muestra' }) });
+    var m1 = { tipo: 'pe_clase', rec: k0, parte: 1, u: p0.u, n: p0.n, num: 1, fill2: { nada: 1 } }, m2 = { tipo: 'pe_clase', rec: k0, parte: 2, u: p0.u, n: p0.n, de: 0, a: 2, ult: false, hoja: 1, hojas: 2, num: 2, fill2: { nada: 1 } }, ctx = { pages: [m1, m2], C: Cm };
+    var h = ''; try { h = ED.paginaHTML(m1, Cm, 'print', ctx) + ED.paginaHTML(m2, Cm, 'print', ctx); } catch (e) { var cfg2 = Object.assign({}, C.cfg); delete cfg2.paginas; h = JSON.stringify(cfg2); }
+    return huellaM(base + '|' + h);
+  }
+  /* el mayor v de [lo, hi] con f(v) cierto (lo se da por bueno sin medir, como antes); f crece con v: más pasos, hoja más alta.
+     Se prueba primero g (lo que cupo la vez anterior) y desde ahí se busca. */
+  function mayor(lo, hi, g, f) {
+    if (lo >= hi) return lo;
+    if (g > lo && g <= hi) { if (f(g)) lo = g; else hi = g - 1; }
+    for (var paso = 1; lo < hi;) { var t = Math.min(hi, lo + paso); if (f(t)) { lo = t; paso *= 2; } else { hi = t - 1; break; } }
+    while (lo < hi) { var m = Math.ceil((lo + hi) / 2); if (f(m)) lo = m; else hi = m - 1; }
+    return lo;
+  }
   function mini(p, rec) { if (!p.e || !dibuja(p)) return ''; var k = rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (MINI[k] == null) { try { MINI[k] = window.EU_DIAGRAMA.foto(p.e, 340, 0.7) || ''; } catch (er) { MINI[k] = ''; } } return MINI[k]; }
   /* las escenas que ya enseña la hoja de la clase (sin «Cómo queda»: los tres primeros pasos con escena), para no repetirlas en la receta */
   /* 30-11-2026 (Fátima: «el maniquí limpio y el texto abajo»): sin sus rótulos, una escena que solo tenía texto sería una cabeza vacía; esas no van como imagen */
@@ -629,8 +656,18 @@
        imágenes para caber, el solucionario se junta y las hojas que se salen se ajustan (EU_RELLENO.ajustar). Sin medidor, como antes. */
     var Md = null; try { if (window.EU_ECOM && EU_ECOM.medidor && document.body && res.C && res.C.papel) Md = EU_ECOM.medidor(res.C); } catch (e0) { Md = null; }
     var prov = [];   /* hojas de receta ya puestas, en orden: al medir, «igual que en la pág.» sale como saldrá en el libro */
-    function cabe(q) { if (!Md) return true; var keep = q.num; if (q.parte !== 2 || prov.indexOf(q) < 0) q.num = prov.length + 1; var h = Md.hueco(q, { pages: prov.indexOf(q) < 0 ? prov.concat([q]) : prov, C: res.C }); q.num = keep; return !h || h.libre >= 0; }
+    /* 1-12-2026 (Fátima: «el Editorial se queda congelado»): cada medida se recuerda en la sesión (MEDIDAS), así al rearmar el mismo
+       libro (cada cambio del panel, la vuelta a armar cuando el maniquí está listo) no se vuelve a medir hoja por hoja: el resultado es el
+       mismo porque la clave lleva todo lo que cambia la hoja (la hoja, su número, las hojas de receta de antes, la configuración, las letras) */
+    var firmaL = Md ? firmaLibro(res, pages) : '';
+    function cabe(q) {
+      if (!Md) return true; var keep = q.num, fuera = prov.indexOf(q) < 0; if (q.parte !== 2 || fuera) q.num = prov.length + 1;
+      var kq = huellaM(firmaL + '|' + JSON.stringify(q, sinU) + '|' + q.num + '|' + (fuera ? 'f' : 'd') + '|' + prov.map(claveP).join(';')), r = MEDIDAS[kq];
+      if (r == null) { var h = Md.hueco(q, { pages: fuera ? prov.concat([q]) : prov, C: res.C }); r = !h || h.libre >= 0; if (++nMed > 60000) { MEDIDAS = {}; nMed = 0; } MEDIDAS[kq] = r; }
+      q.num = keep; return r;
+    }
     var tras = { tinte_procesado: 'color_global', tinte_canas: 'tinte_procesado' };
+    var guia = {};   /* pasos que cupieron en la última hoja de cada receta */
     function poner(k, p) {
       if (hecho[k] || !pasos(k).length) return false;
       hecho[k] = 1; out.push(nueva(k, 1, p));
@@ -654,7 +691,9 @@
           var de = start || 0, hs = [], base = prov.length;
           do {
             var q2 = nueva(k, 2, p); q2.de = de; q2.a = Math.min(nv, de + 1); q2.ult = q2.a >= nv; q2.sig = 'La clase siguiente'; q2.sh = sh;
-            while (q2.a < nv) { q2.a++; q2.ult = q2.a >= nv; if (!cabe(q2)) { q2.a--; q2.ult = q2.a >= nv; break; } }
+            /* cuántos pasos caben: se empieza por los que cupieron en la hoja anterior de esta receta y se busca desde ahí (mismo resultado
+               que probar de uno en uno, con muchas menos medidas) */
+            q2.a = mayor(q2.a, nv, guia[k] ? de + guia[k] : 0, function (v) { q2.a = v; q2.ult = v >= nv; return cabe(q2); }); q2.ult = q2.a >= nv; guia[k] = q2.a - de;
             if (q2.ult && q2.a - de > 1 && !cabe(q2)) { q2.a--; q2.ult = false; }   /* la práctica no cabe: el último paso va con ella a la hoja siguiente */
             delete q2.sig; hs.push(q2); prov.push(q2); q2.num = prov.length; de = q2.a;
           } while (de < nv);
@@ -699,7 +738,7 @@
       var c3 = out[jk], r3 = out[jk + 1];
       if (c3.tipo !== 'pe_clase' || c3.parte !== 1 || c3.junta || r3.tipo !== 'pe_clase' || r3.parte !== 2 || r3.rec !== c3.rec || !(r3.hojas >= 1) || r3.de) continue;
       var nv3 = nvDe(c3.rec), kk = 0, j3 = Object.assign({}, r3, { de: 0, a: 0, ult: false, hoja: 1 }); delete j3.sh; c3.sh = 0;
-      while (kk < nv3) { j3.a = kk + 1; j3.ult = j3.a >= nv3; c3.junta = j3; if (!cabe(c3)) break; kk++; }
+      c3.junta = j3; j3.a = 1; j3.ult = 1 >= nv3; if (nv3 > 0 && cabe(c3)) kk = mayor(1, nv3, guia[c3.rec] || 0, function (v) { j3.a = v; j3.ult = v >= nv3; return cabe(c3); });
       j3.a = kk; j3.ult = kk >= nv3;
       if (kk < 2) { delete c3.junta; continue; }   /* menos de dos pasos: no compensa, la receta va entera en sus hojas */
       var nr = 0; while (out[jk + 1 + nr] && out[jk + 1 + nr].tipo === 'pe_clase' && out[jk + 1 + nr].parte === 2 && out[jk + 1 + nr].rec === c3.rec) nr++;
@@ -959,7 +998,8 @@
   function practicasActivo(C) { return C && C.mat === 'pelu' && (((C.cfg && C.cfg.acab) || {}).practicas !== 'no'); }
   /* (25-11-2026, Fátima aprobó «remitir a la primera vez») un paso que ya salió entero en una receta anterior del libro se nombra
      y remite a esa página, en lugar de repetir el mismo texto; la primera vez va siempre entero */
-  var KEY_PASO = function (p) { var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto; return String(p.t).replace(/^(Visualización|Clase) · /, '').toLowerCase() + '|' + String(tx || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var KP = new WeakMap();   /* 1-12-2026: la clave de cada paso se calcula una vez (se pedía miles de veces al medir) */
+  var KEY_PASO = function (p) { var k = KP.get(p); if (k != null) return k; var tx = p.puntos ? p.puntos.map(function (b) { return b[1]; }).join(' ') : p.texto; k = String(p.t).replace(/^(Visualización|Clase) · /, '').toLowerCase() + '|' + String(tx || '').replace(/\s+/g, ' ').trim().toLowerCase(); KP.set(p, k); return k; };
   function pasosHoja(pg) {
     var P = pasos(pg.rec), clase = P.filter(function (p) { return p.etapa === 'clase' && !p.q; }), vis = P.filter(function (p) { return p.etapa === 'vis' && !p.q; });
     vis = clase.slice(1).concat(vis); return pg.a != null ? vis.slice(pg.de || 0, pg.a) : vis;
