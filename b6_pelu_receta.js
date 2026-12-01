@@ -512,7 +512,7 @@
   var MANI = {};
   /* 27-11-2026 (Fátima: «cada cuadrícula con su animación, su imagen, su explicación… el paso a paso como una receta»): la misma
      escena del paso que enseña el curso, en pequeño (340 px, JPEG 0,7: unos 200 ppp a su tamaño impreso) para que el libro no pese; caja de alto fijo para medir */
-  var MINI = {};
+  var MINI = {}, FOTO_MITAD = {};
   /* medidas recordadas (ver cabe en libro) */
   var MEDIDAS = {}, nMed = 0;
   function huellaM(s) { var h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return s.length + ':' + (h1 >>> 0) + ':' + (h2 >>> 0); }
@@ -991,7 +991,7 @@
           for (var i = 0; i < P.length; i++) {
             var p = P[i]; if (!p.e || !dibuja(p) || /^lavado$|^cb_receta$|_preparacion$|_cierre$/.test(p.e.tipo || '')) continue;   /* el lavado es igual en todos los cortes */
             var cl = q.rec + '|' + p.e.tipo + '|' + (p.e.t || ''); if (propiaYa[cl]) continue;
-            var src = ''; try { src = window.EU_DIAGRAMA.foto(p.e, 640, 0.8, 0.5) || ''; } catch (er) { src = ''; } if (!src) continue;
+            var src = FOTO_MITAD[cl]; if (src == null) { try { src = window.EU_DIAGRAMA.foto(p.e, 640, 0.8, 0.5) || ''; } catch (er) { src = ''; } FOTO_MITAD[cl] = src; } if (!src) continue;   /* el mismo momento de la misma escena: se dibuja una vez en la sesión */
             propiaYa[cl] = 1; return { e: { tipo: p.e.tipo, t: String(p.e.t || p.t || '') + ' · durante el proceso', texto: p.e.texto || '' }, src: src };
           }
           return null;
