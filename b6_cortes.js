@@ -147,7 +147,7 @@
       id: 'basico_cuadrado', fam: 'basicos', n: 'Básico cuadrado',
       d: 'Corte básico sin elevación: todo a 0°, la misma medida en cada mechón. Atrás queda cuadrado.',
       mejor: ['liso', 'ondulado', 'liso_extremo'],
-      g: { part: 'vertical', tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
+      g: { part: 'horizontal' /* 1-12-2026, Fátima: «sin elevación, todo horizontal» */, tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
         resultado: 'Atrás queda cuadrado.',
         notas: [
           'Raya central y secciones. El cabello se peina en su caída natural: en 0° no hay ninguna elevación.',
@@ -160,7 +160,7 @@
       id: 'basico_redondeado', fam: 'basicos', n: 'Básico redondeado',
       d: 'Corte básico sin elevación: todo a 0°, la misma medida en cada mechón. Atrás queda redondeado.',
       mejor: ['liso', 'ondulado', 'liso_extremo'],
-      g: { part: 'vertical', tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
+      g: { part: 'horizontal' /* 1-12-2026, Fátima: «sin elevación, todo horizontal» */, tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
         resultado: 'Atrás queda redondeado.',
         notas: [
           'Raya central y secciones. El cabello se peina en su caída natural: en 0° no hay ninguna elevación.',
@@ -173,7 +173,7 @@
       id: 'basico_u', fam: 'basicos', n: 'Básico en U',
       d: 'Corte básico sin elevación: todo a 0°, la misma medida en cada mechón. Atrás queda en U.',
       mejor: ['liso', 'ondulado', 'liso_extremo'],
-      g: { part: 'vertical', tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
+      g: { part: 'horizontal' /* 1-12-2026, Fátima: «sin elevación, todo horizontal» */, tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
         resultado: 'Atrás queda en U.',
         notas: [
           'Raya central y secciones. El cabello se peina en su caída natural: en 0° no hay ninguna elevación.',
@@ -186,7 +186,7 @@
       id: 'basico_v', fam: 'basicos', n: 'Básico en V',
       d: 'Corte básico sin elevación: todo a 0°, la misma medida en cada mechón. Atrás queda en V.',
       mejor: ['liso', 'ondulado', 'liso_extremo'],
-      g: { part: 'vertical', tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
+      g: { part: 'horizontal' /* 1-12-2026, Fátima: «sin elevación, todo horizontal» */, tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
         resultado: 'Atrás queda en V.',
         notas: [
           'Raya central y secciones. El cabello se peina en su caída natural: en 0° no hay ninguna elevación.',
@@ -1073,7 +1073,7 @@
       id: 'nina_pollina_largo', fam: 'ninos', n: 'Niña · básico con pollina (largo)',
       d: 'Corte básico de niña con pollina: todo a 0°, sin elevación. Variante larga.',
       mejor: ['liso', 'ondulado', 'liso_extremo'],
-      g: { part: 'vertical', tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
+      g: { part: 'horizontal' /* 1-12-2026, Fátima: «sin elevación, todo horizontal» */, tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
         resultado: 'Parejo a 0°, con pollina por debajo de las cejas.',
         notas: [
           'Raya en medio y la pollina separada delante. El cabello se peina en su caída natural: en 0° no hay ninguna elevación.',
@@ -1086,7 +1086,7 @@
       id: 'nina_pollina_corto', fam: 'ninos', n: 'Niña · básico con pollina (corto)',
       d: 'Corte básico de niña con pollina: todo a 0°, sin elevación. Variante corta.',
       mejor: ['liso', 'ondulado', 'liso_extremo'],
-      g: { part: 'vertical', tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
+      g: { part: 'horizontal' /* 1-12-2026, Fátima: «sin elevación, todo horizontal» */, tipo: 'Recto', elev: plana(0), guiaElev: 0, dir: 'Caída natural', acabado: 'Recto',
         resultado: 'Parejo a 0°, con pollina por debajo de las cejas.',
         notas: [
           'Raya en medio y la pollina separada delante. El cabello se peina en su caída natural: en 0° no hay ninguna elevación.',

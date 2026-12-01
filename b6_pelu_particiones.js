@@ -1057,6 +1057,8 @@
     });
     /* 19-10-2026 (Fátima, su imagen «Técnica 5: Seccionado vertical con graduación»): atrás, de lado y desde arriba, con las
        flechas de cada sección y el resultado. Largos a validar por Fátima */
+    /* 1-12-2026 (Fátima: «el de 0 grados nunca puede estar en vertical; siempre se corta horizontal; queda trasquilado; no se puede inventar»):
+       las tres escenas «Seccionado vertical con graduación» (0° en vertical) quedan fuera del libro y del curso; no se borran.
     (function () {
       var v = 'nuca', tr = [], n = 30, i, corte = tramosY([[-0.92, -0.72], [0, -0.8], [0.92, -0.72]]);
       function zAt(x, y) { var q = 1 - x * x / 1.25 - Math.max(0, y) * Math.max(0, y) / 1.49; return -1.15 * Math.sqrt(Math.max(0.03, q)) - 0.04 + 0.12 * Math.max(0, -y); }
@@ -1084,6 +1086,7 @@
       tr.push(K.rotulo('Vista de arriba · raya central', '#1F1B18', 0.02), K.rotulo('Las secciones salen de la raya hacia los lados', '#4A4A55', 0.3));
       esc.push({ tipo: 'fl_vgrad_arriba', vista: v, t: 'Seccionado vertical con graduación · vista de arriba', texto: 'Vista de arriba: la raya central divide la cabeza en dos y las secciones salen de la raya hacia los lados, como rayos.', a: { v: v, tr: tr } });
     })();
+    */
     return {
       R: { id: 'p_formas_lineas', n: 'Formas del cabello en líneas · larga, bob redondeado y bob a una línea' },
       escenas: esc,
