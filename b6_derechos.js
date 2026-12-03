@@ -96,7 +96,9 @@
     }
     if (CP && CP.paquete && !CP.paquete._der) {
       var paq = CP.paquete;
-      CP.paquete = function (res) {
+      /* 03-12-2026: con sus tres datos (res, aviso, opc), como el original: la Vista previa mira cuántos acepta para usar el
+         curso y los libros ya armados; con uno solo volvía al camino viejo (rearmar y recomprimir todo) y con 300 hojas no descargaba */
+      CP.paquete = function (res, aviso, opc) {
         return paq.apply(this, arguments).then(function (r) {
           if (!r || !r.D || !r.D.derechos || !window.JSZip) return r;
           var d = r.D.derechos; try { apuntar(res, 'curso'); } catch (e) { }
