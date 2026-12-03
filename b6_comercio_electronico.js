@@ -238,8 +238,22 @@
   /* las letras ya cargadas cambian la medida: se cuentan una vez y otra cada vez que termina de cargar alguna */
   var LETRAS = -1, oyeLetras = false;
   function letrasCargadas() {
-    if (LETRAS < 0) { LETRAS = 0; try { document.fonts.forEach(function (f) { if (f.status === 'loaded') LETRAS++; }); if (!oyeLetras) { oyeLetras = true; document.fonts.addEventListener('loadingdone', function () { LETRAS = -1; }); } } catch (e) { } }
+    if (LETRAS < 0) { LETRAS = 0; try { document.fonts.forEach(function (f) { if (f.status === 'loaded') LETRAS++; }); if (!oyeLetras) { oyeLetras = true; document.fonts.addEventListener('loadingdone', function () { LETRAS = -1; LETC = {}; }); } } catch (e) { } }
     return LETRAS;
+  }
+  /* 3-12-2026 (Fátima: «cada botón de portada o certificado me saca de la página»): las medidas recordadas dependen solo de
+     las letras que usa el libro (título y texto de su diseño), no de cuántas letras hay cargadas en toda la página. Elegir un
+     diseño de portada o de certificado carga sus letras; antes eso cambiaba la cuenta y obligaba a medir todas las hojas otra
+     vez (15–17 s con 300 hojas). Si las letras del libro terminan de cargar, la clave cambia y se mide de nuevo. */
+  var LETC = {};
+  function letrasDe(C) {
+    var T = (C && C.T) || {}, k = (T.tit || '') + '|' + (T.cuerpo || ''), v = LETC[k];
+    if (v == null) {
+      letrasCargadas();   /* deja puesto el aviso de «letras cargadas» */
+      v = ''; try { [T.tit, T.cuerpo].forEach(function (f) { v += f ? (document.fonts.check('16px ' + f) ? '1' : '0') + (document.fonts.check('700 16px ' + f) ? '1' : '0') : '-'; }); } catch (e) { v = 'x'; }
+      LETC[k] = v;
+    }
+    return k + ':' + v;
   }
   function medidor(C) {
     var W = C.papel.w * MM, Hp = C.papel.h * MM, host = document.createElement('div'), caja = document.createElement('div');
@@ -249,7 +263,7 @@
     return {
       hueco: function (p, res) {
         var html = ED.paginaHTML(p, C, 'print', res);
-        var k = W + '|' + Hp + '|' + letrasCargadas() + '|' + claveHoja(html);
+        var k = W + '|' + Hp + '|' + letrasDe(C) + '|' + claveHoja(html);
         var mm = MEDC[k]; if (mm) return { libre: mm.libre, lleno: mm.lleno, alto: mm.alto };
         var r = hueco0(html); if (r) { if (++nMedc > 60000) { MEDC = {}; nMedc = 0; } MEDC[k] = r; return { libre: r.libre, lleno: r.lleno, alto: r.alto }; }
         return r;
@@ -326,5 +340,5 @@
     } catch (e) { console.warn('EU_ECOM', e); }
     return res;
   };
-  window.EU_ECOM = { U: U, GEN: GEN, SABER: SABER, PAIS: PAIS, IDEAS: IDEAS, FL: FL, llenar: llenar, medidor: medidor, MEMO: MEMO, claveHoja: claveHoja, letrasCargadas: letrasCargadas };
+  window.EU_ECOM = { U: U, GEN: GEN, SABER: SABER, PAIS: PAIS, IDEAS: IDEAS, FL: FL, llenar: llenar, medidor: medidor, MEMO: MEMO, claveHoja: claveHoja, letrasCargadas: letrasCargadas, letrasDe: letrasDe };
 })();
