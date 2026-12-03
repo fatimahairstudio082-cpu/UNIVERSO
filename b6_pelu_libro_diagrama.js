@@ -174,9 +174,26 @@
   function prepararMotor() {
     if (ESPERA) return; ESPERA = 1;
     window.EU_DIAGRAMA.fondos().then(function () {
+      LISTO = Date.now();
       document.querySelectorAll('editorial-escolar').forEach(function (e) { if (e.cfg && e.cfg.materia === 'pelu' && e.programar) e.programar(); });
     }, function (er) { ESPERA = 0; console.warn('Diagramación del libro', er); });
   }
+  /* 3-12-2026 (Fátima: «el libro no sale como el curso»; su escáner: 0 diagramaciones, hojas de Guías 3D y de galería en lugar
+     de las clases): si el libro de Peluquería se armó antes de que el maniquí estuviera listo (o antes de que llegaran estos
+     módulos), nadie lo volvía a armar hasta tocar otra opción. Vigía ligero: cuando el maniquí está listo y el libro armado no
+     tiene ninguna clase ni diagramación, se vuelve a armar UNA vez por editorial. No cambia nada si el libro ya las tiene. */
+  var LISTO = 0;
+  setInterval(function () {
+    var D = window.EU_DIAGRAMA; if (!D || !D.fondosYa) return;
+    var eds = [].filter.call(document.querySelectorAll('editorial-escolar'), function (e) { return e.cfg && e.cfg.materia === 'pelu' && e.res && e.res.pages && e.programar && !e._dgRearmado && ((e.cfg.acab || {}).diagramas) !== 'no'; });
+    if (!eds.length) return;
+    if (!D.fondosYa()) { prepararMotor(); return; }
+    if (LISTO && Date.now() - LISTO < 20000) return;   /* acaba de pedirse un armado al quedar listo el maniquí */
+    eds.forEach(function (e) {
+      if (e.res.pages.some(function (q) { return q.tipo === 'pe_clase' || q.tipo === 'pe_diagrama'; })) return;
+      e._dgRearmado = 1; LISTO = Date.now(); e.programar();
+    });
+  }, 2000);
   function repartir(res, cfg) {
     if (res && res.C && res.C.cfg && res.C.cfg.materia === 'pelu') cfg = res.C.cfg;   /* el cfg con el nivel ya resuelto (b6_pelu_premium.js) */
     if (!res || !res.pages || !cfg || cfg.materia !== 'pelu' || !window.EU_DIAGRAMA || (((cfg.acab || {}).diagramas) === 'no')) return res;

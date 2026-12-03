@@ -156,7 +156,7 @@
       ['print', 'web'].forEach(function (m) {
         if (!ok) return;
         /* 1-12-2026: la misma hoja (sin contar el folio) cabe o no cabe igual: se recuerda en la sesión (clave de EU_ECOM.claveHoja) */
-        var html = ED.paginaHTML(pg, C, m, res), EC = window.EU_ECOM, k = EC && EC.claveHoja ? m + '|' + C.papel.w + '|' + C.papel.h + '|' + EC.letrasCargadas() + '|' + EC.claveHoja(html) : '';
+        var html = ED.paginaHTML(pg, C, m, res), EC = window.EU_ECOM, k = EC && EC.claveHoja ? m + '|' + C.papel.w + '|' + C.papel.h + '|' + (EC.letrasDe ? EC.letrasDe(C) : EC.letrasCargadas()) + '|' + EC.claveHoja(html) : '';
         if (k && CABE[k] != null) { ok = CABE[k]; return; }
         caja.innerHTML = html;
         var p = caja.firstChild, b = p.querySelector('[data-tutor]'); if (!b) return;

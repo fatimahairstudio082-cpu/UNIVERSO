@@ -521,7 +521,7 @@
   /* lo que cambia cómo se ve una hoja de clase: el papel, la letra, las letras ya cargadas y el dibujo de dos hojas de muestra
      (plantilla, colores, tamaños…). El título, la autoría o el número de páginas no cambian estas hojas: no obligan a medir de nuevo */
   function firmaLibro(res, pages) {
-    var C = res.C, letras = 0; try { document.fonts.forEach(function (f) { if (f.status === 'loaded') letras++; }); } catch (e) { }
+    var C = res.C, letras = 0; try { if (window.EU_ECOM && EU_ECOM.letrasDe) letras = EU_ECOM.letrasDe(C); else document.fonts.forEach(function (f) { if (f.status === 'loaded') letras++; }); } catch (e) { }   /* 3-12-2026: las letras del libro, no las de la portada */
     var base = [C.papel.w, C.papel.h, C.fs, C.T && C.T.id, C.mat, C.cfg && C.cfg.prod, letras].join('|'), p0 = null, k0 = null;
     pages.some(function (p) { var k = claveDe(p); if (k && R[k] && pasos(k).length > 1) { p0 = p; k0 = k; return true; } return false; });
     if (!k0) { var cfg = Object.assign({}, C.cfg); delete cfg.paginas; return huellaM(base + '|' + JSON.stringify(cfg)); }

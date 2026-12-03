@@ -61,7 +61,7 @@
     return {
       libre: function (p, res) {
         /* 1-12-2026: la misma hoja (sin contar el folio) da la misma medida; se recuerda en la sesión (clave de EU_ECOM.claveHoja) */
-        var html = ED.paginaHTML(p, C, 'print', res), EC = window.EU_ECOM, k = EC && EC.claveHoja ? W + '|' + C.papel.h + '|' + EC.letrasCargadas() + '|' + EC.claveHoja(html) : '';
+        var html = ED.paginaHTML(p, C, 'print', res), EC = window.EU_ECOM, k = EC && EC.claveHoja ? W + '|' + C.papel.h + '|' + (EC.letrasDe ? EC.letrasDe(C) : EC.letrasCargadas()) + '|' + EC.claveHoja(html) : '';
         if (k && MEDL[k] != null) return MEDL[k];
         var v = libre0(html); if (k) { if (++nMedl > 60000) { MEDL = {}; nMedl = 0; } MEDL[k] = v; }
         return v;
